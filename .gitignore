@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+.gradle/
+.idea/
+*.iml
+local.properties
+.DS_Store
+Pods/
+DerivedData/
+xcuserdata/
+.build/
+example-app/android/app/build/
+example-app/ios/App/App/public/
+*.tgz
