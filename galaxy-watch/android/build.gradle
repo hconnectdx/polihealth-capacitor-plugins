@@ -25,7 +25,8 @@ android {
     namespace = "kr.co.hconnect.polihealth.capacitor.galaxywatch"
     compileSdk = project.hasProperty('compileSdkVersion') ? rootProject.ext.compileSdkVersion : 36
     defaultConfig {
-        minSdkVersion project.hasProperty('minSdkVersion') ? rootProject.ext.minSdkVersion : 24
+        // 워치 수신 서비스(포그라운드 서비스)는 API 26(O) 이상이 필요하다.
+        minSdkVersion project.hasProperty('minSdkVersion') ? Math.max(rootProject.ext.minSdkVersion as int, 26) : 26
         targetSdkVersion project.hasProperty('targetSdkVersion') ? rootProject.ext.targetSdkVersion : 36
         versionCode 1
         versionName "1.0"
@@ -50,9 +51,19 @@ kotlin {
     jvmToolchain(21)
 }
 
+// 플러그인에 동봉한 Polihealth SDK(AAR+POM) 로컬 저장소.
+// 앱 모듈이 이 플러그인의 의존성을 해석할 때도 찾을 수 있도록 모든 프로젝트에 등록한다.
+def polihealthLibsRepo = file("libs-repo")
+rootProject.allprojects { p ->
+    p.repositories {
+        maven { url polihealthLibsRepo }
+    }
+}
+
 repositories {
     google()
     mavenCentral()
+    maven { url polihealthLibsRepo }
 }
 
 
@@ -61,6 +72,7 @@ dependencies {
     implementation project(':capacitor-android')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.core:core-ktx:$androidxCoreKTXVersion"
+    implementation "kr.co.hconnect:polihealth-galaxy-watch-android-sdk:1.1.0"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

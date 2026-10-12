@@ -1,2 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 블루투스·알림·포그라운드 서비스 권한과 수신 서비스는 워치 SDK 매니페스트에서 합쳐진다. -->
+
+    <application>
+        <!-- 앱 프로세스 시작 시 저장된 설정으로 워치 SDK를 자동 초기화 -->
+        <provider
+            android:name="kr.co.hconnect.polihealth.capacitor.galaxywatch.WatchInitProvider"
+            android:authorities="${applicationId}.polihealth-galaxy-watch-init"
+            android:exported="false" />
+    </application>
 </manifest>

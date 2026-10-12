@@ -1,23 +1,141 @@
 package kr.co.hconnect.polihealth.capacitor.galaxywatch
 
+import android.Manifest
+import android.os.Build
 import com.getcapacitor.JSObject
+import com.getcapacitor.PermissionState
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
-import com.getcapacitor.annotation.CapacitorPlugin
 import com.getcapacitor.PluginMethod
+import com.getcapacitor.annotation.CapacitorPlugin
+import com.getcapacitor.annotation.Permission
+import com.getcapacitor.annotation.PermissionCallback
+import kr.co.hconnect.polihealth_galaxy_watch_android_sdk.PolihealthGalaxyWatchAndroidSdk
 
-@CapacitorPlugin(name = "GalaxyWatch")
+@CapacitorPlugin(
+    name = "GalaxyWatch",
+    permissions = [
+        Permission(
+            alias = GalaxyWatchPlugin.ALIAS_BLUETOOTH,
+            strings = [Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT],
+        ),
+        Permission(alias = GalaxyWatchPlugin.ALIAS_LOCATION, strings = [Manifest.permission.ACCESS_FINE_LOCATION]),
+        Permission(alias = GalaxyWatchPlugin.ALIAS_NOTIFICATIONS, strings = [Manifest.permission.POST_NOTIFICATIONS]),
+    ],
+)
 class GalaxyWatchPlugin : Plugin() {
 
-    private val implementation = GalaxyWatch()
+    companion object {
+        const val ALIAS_BLUETOOTH = "bluetooth"
+        const val ALIAS_LOCATION = "location"
+        const val ALIAS_NOTIFICATIONS = "notifications"
+    }
+
+    private val bleAlias: String
+        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) ALIAS_BLUETOOTH else ALIAS_LOCATION
+
+    private val needsNotificationPermission: Boolean
+        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+    override fun load() {
+        // 웹뷰가 없던 동안 쌓인 이벤트도 여기서 한꺼번에 전달된다.
+        WatchEventBus.attach { name, data -> notifyListeners(name, data, true) }
+    }
+
+    override fun handleOnDestroy() {
+        WatchEventBus.detach()
+    }
+
+    // ── 초기화 ────────────────────────────────────────────────────────────
 
     @PluginMethod
-    fun echo(call: PluginCall) {
-        val value = call.getString("value") ?: ""
-
-        val ret = JSObject().apply {
-            put("value", implementation.echo(value))
+    fun initialize(call: PluginCall) {
+        val config = WatchConfig(
+            baseUrl = call.getString("baseUrl") ?: return call.reject("baseUrl 이 필요합니다.", "INVALID_ARGUMENT"),
+            clientId = call.getString("clientId") ?: return call.reject("clientId 가 필요합니다.", "INVALID_ARGUMENT"),
+            clientSecret = call.getString("clientSecret") ?: return call.reject("clientSecret 이 필요합니다.", "INVALID_ARGUMENT"),
+            autoUpload = call.getBoolean("autoUpload", true) ?: true,
+            forwardSensorData = call.getBoolean("forwardSensorData", false) ?: false,
+        )
+        try {
+            WatchConfigStore.save(context, config)
+            WatchSdk.init(context.applicationContext, config)
+            call.resolve()
+        } catch (e: Exception) {
+            call.reject("초기화 실패: ${e.message}", "INIT_FAILED", e)
         }
-        call.resolve(ret)
+    }
+
+    @PluginMethod
+    fun setUser(call: PluginCall) {
+        val userSno = call.getInt("userSno") ?: return call.reject("userSno 가 필요합니다.", "INVALID_ARGUMENT")
+        val userAge = call.getInt("userAge") ?: return call.reject("userAge 가 필요합니다.", "INVALID_ARGUMENT")
+        WatchConfigStore.saveUser(context, userSno, userAge)
+        PolihealthGalaxyWatchAndroidSdk.setHealthOnUser(userSno = userSno, userAge = userAge)
+        call.resolve()
+    }
+
+    // ── 권한 ──────────────────────────────────────────────────────────────
+
+    @PluginMethod
+    override fun checkPermissions(call: PluginCall) = call.resolve(permissionResult())
+
+    @PluginMethod
+    override fun requestPermissions(call: PluginCall) {
+        val aliases = buildList {
+            if (getPermissionState(bleAlias) != PermissionState.GRANTED) add(bleAlias)
+            if (needsNotificationPermission && getPermissionState(ALIAS_NOTIFICATIONS) != PermissionState.GRANTED) {
+                add(ALIAS_NOTIFICATIONS)
+            }
+        }
+        if (aliases.isEmpty()) call.resolve(permissionResult())
+        else requestPermissionForAliases(aliases.toTypedArray(), call, "onPermissionResult")
+    }
+
+    @PermissionCallback
+    private fun onPermissionResult(call: PluginCall) = call.resolve(permissionResult())
+
+    private fun permissionResult() = JSObject().apply {
+        put("bluetooth", getPermissionState(bleAlias).toString())
+        put(
+            "notifications",
+            if (needsNotificationPermission) getPermissionState(ALIAS_NOTIFICATIONS).toString()
+            else PermissionState.GRANTED.toString(),
+        )
+    }
+
+    // ── 수신 서비스 ────────────────────────────────────────────────────────
+
+    @PluginMethod
+    fun start(call: PluginCall) {
+        if (!WatchSdk.isInitialized) {
+            return call.reject("initialize() 를 먼저 호출하세요.", "NOT_INITIALIZED")
+        }
+        if (getPermissionState(bleAlias) != PermissionState.GRANTED) {
+            return call.reject("블루투스 권한이 없습니다. requestPermissions() 를 먼저 호출하세요.", "PERMISSION_DENIED")
+        }
+        try {
+            PolihealthGalaxyWatchAndroidSdk.start(context)
+            call.resolve()
+        } catch (e: Exception) {
+            call.reject("서비스 시작 실패: ${e.message}", "START_FAILED", e)
+        }
+    }
+
+    @PluginMethod
+    fun stop(call: PluginCall) {
+        PolihealthGalaxyWatchAndroidSdk.stop(context)
+        call.resolve()
+    }
+
+    @PluginMethod
+    fun isRunning(call: PluginCall) {
+        call.resolve(JSObject().apply { put("running", PolihealthGalaxyWatchAndroidSdk.isRunning()) })
+    }
+
+    @PluginMethod
+    fun stopSleepMeasurement(call: PluginCall) {
+        PolihealthGalaxyWatchAndroidSdk.stopSleepMeasurement(context)
+        call.resolve()
     }
 }
