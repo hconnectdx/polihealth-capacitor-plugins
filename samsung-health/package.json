@@ -8,6 +8,7 @@
   "unpkg": "dist/plugin.js",
   "files": [
     "android/src/main/",
+    "android/libs-repo/",
     "android/build.gradle",
     "dist/",
     "ios/Sources",

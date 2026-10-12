@@ -1,0 +1,29 @@
+{
+  "name": "polihealth-integration-app",
+  "version": "1.0.0",
+  "description": "An Amazing Capacitor App",
+  "type": "module",
+  "keywords": [
+    "capacitor",
+    "mobile"
+  ],
+  "scripts": {
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@capacitor/core": "latest",
+    "@polihealth/capacitor-band": "file:../packages/polihealth-capacitor-band-0.0.1.tgz",
+    "@capacitor/ios": "^8.0.0",
+    "@capacitor/android": "^8.0.0",
+    "@polihealth/capacitor-galaxy-watch": "file:../packages/polihealth-capacitor-galaxy-watch-0.0.1.tgz",
+    "@polihealth/capacitor-samsung-health": "file:../packages/polihealth-capacitor-samsung-health-0.0.1.tgz"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "latest",
+    "vite": "^7.3.1"
+  },
+  "author": "",
+  "license": "ISC"
+}

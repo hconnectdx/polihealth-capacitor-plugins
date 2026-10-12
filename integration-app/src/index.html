@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Polihealth 통합 테스트</title>
+    <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0" />
+    <style>
+      body { font-family: -apple-system, sans-serif; margin: 16px; }
+      button { margin: 4px 4px 4px 0; padding: 8px 12px; }
+      input { width: 100%; padding: 6px; margin-bottom: 6px; box-sizing: border-box; }
+      #devices button { display: block; width: 100%; text-align: left; }
+      #log { font: 12px monospace; white-space: pre-wrap; background: #f4f4f4; padding: 8px; max-height: 45vh; overflow: auto; }
+    </style>
+  </head>
+  <body>
+    <h3>Polihealth 플러그인 통합 테스트 (밴드·워치·삼성헬스)</h3>
+    <input id="baseUrl" placeholder="baseUrl (예: https://api.example.com/)" />
+    <input id="clientId" placeholder="clientId" />
+    <input id="clientSecret" placeholder="clientSecret" />
+    <button onclick="init()">권한 상태(3종)</button>
+    <button onclick="perm()">권한 요청</button>
+    <button onclick="scan()">검색</button>
+    <button onclick="disconnectAll()">워치 서비스 상태</button>
+    <div id="devices"></div>
+    <div id="log"></div>
+    <script src="./js/example.js" type="module"></script>
+  </body>
+</html>
