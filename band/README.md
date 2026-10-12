@@ -26,25 +26,391 @@ npx cap sync
 
 <docgen-index>
 
-* [`echo(...)`](#echo)
+* [`initialize(...)`](#initialize)
+* [`setUser(...)`](#setuser)
+* [`checkPermissions()`](#checkpermissions)
+* [`requestPermissions()`](#requestpermissions)
+* [`startScan(...)`](#startscan)
+* [`stopScan()`](#stopscan)
+* [`connect(...)`](#connect)
+* [`disconnect(...)`](#disconnect)
+* [`disconnectAll()`](#disconnectall)
+* [`getBondedDevices()`](#getbondeddevices)
+* [`stopSleep(...)`](#stopsleep)
+* [`addListener('deviceFound', ...)`](#addlistenerdevicefound-)
+* [`addListener('connectionStateChange', ...)`](#addlistenerconnectionstatechange-)
+* [`addListener('protocol', ...)`](#addlistenerprotocol-)
+* [`removeAllListeners()`](#removealllisteners)
+* [Interfaces](#interfaces)
+* [Type Aliases](#type-aliases)
 
 </docgen-index>
 
 <docgen-api>
 <!--Update the source file JSDoc comments and rerun docgen to update the docs below-->
 
-### echo(...)
+### initialize(...)
 
 ```typescript
-echo(options: { value: string; }) => Promise<{ value: string; }>
+initialize(options: InitializeOptions) => Promise<void>
 ```
 
-| Param         | Type                            |
-| ------------- | ------------------------------- |
-| **`options`** | <code>{ value: string; }</code> |
+서버 정보 등록. 앱 시작 시 1회 호출
 
-**Returns:** <code>Promise&lt;{ value: string; }&gt;</code>
+| Param         | Type                                                            |
+| ------------- | --------------------------------------------------------------- |
+| **`options`** | <code><a href="#initializeoptions">InitializeOptions</a></code> |
 
 --------------------
+
+
+### setUser(...)
+
+```typescript
+setUser(options: SetUserOptions) => Promise<void>
+```
+
+측정 데이터와 함께 보낼 사용자 정보
+
+| Param         | Type                                                      |
+| ------------- | --------------------------------------------------------- |
+| **`options`** | <code><a href="#setuseroptions">SetUserOptions</a></code> |
+
+--------------------
+
+
+### checkPermissions()
+
+```typescript
+checkPermissions() => Promise<BandPermissionStatus>
+```
+
+**Returns:** <code>Promise&lt;<a href="#bandpermissionstatus">BandPermissionStatus</a>&gt;</code>
+
+--------------------
+
+
+### requestPermissions()
+
+```typescript
+requestPermissions() => Promise<BandPermissionStatus>
+```
+
+**Returns:** <code>Promise&lt;<a href="#bandpermissionstatus">BandPermissionStatus</a>&gt;</code>
+
+--------------------
+
+
+### startScan(...)
+
+```typescript
+startScan(options?: StartScanOptions | undefined) => Promise<void>
+```
+
+기기 검색. 결과는 'deviceFound' 이벤트로 전달
+
+| Param         | Type                                                          |
+| ------------- | ------------------------------------------------------------- |
+| **`options`** | <code><a href="#startscanoptions">StartScanOptions</a></code> |
+
+--------------------
+
+
+### stopScan()
+
+```typescript
+stopScan() => Promise<void>
+```
+
+--------------------
+
+
+### connect(...)
+
+```typescript
+connect(options: ConnectOptions) => Promise<void>
+```
+
+연결. 이후 측정 데이터는 'protocol' 이벤트로 전달
+
+| Param         | Type                                                      |
+| ------------- | --------------------------------------------------------- |
+| **`options`** | <code><a href="#connectoptions">ConnectOptions</a></code> |
+
+--------------------
+
+
+### disconnect(...)
+
+```typescript
+disconnect(options: DeviceOptions) => Promise<void>
+```
+
+| Param         | Type                                                    |
+| ------------- | ------------------------------------------------------- |
+| **`options`** | <code><a href="#deviceoptions">DeviceOptions</a></code> |
+
+--------------------
+
+
+### disconnectAll()
+
+```typescript
+disconnectAll() => Promise<void>
+```
+
+--------------------
+
+
+### getBondedDevices()
+
+```typescript
+getBondedDevices() => Promise<{ devices: BandDevice[]; }>
+```
+
+**Returns:** <code>Promise&lt;{ devices: BandDevice[]; }&gt;</code>
+
+--------------------
+
+
+### stopSleep(...)
+
+```typescript
+stopSleep(options: DeviceOptions) => Promise<void>
+```
+
+진행 중인 수면 측정 강제 종료
+
+| Param         | Type                                                    |
+| ------------- | ------------------------------------------------------- |
+| **`options`** | <code><a href="#deviceoptions">DeviceOptions</a></code> |
+
+--------------------
+
+
+### addListener('deviceFound', ...)
+
+```typescript
+addListener(eventName: 'deviceFound', listener: (device: BandDevice) => void) => Promise<PluginListenerHandle>
+```
+
+| Param           | Type                                                                   |
+| --------------- | ---------------------------------------------------------------------- |
+| **`eventName`** | <code>'deviceFound'</code>                                             |
+| **`listener`**  | <code>(device: <a href="#banddevice">BandDevice</a>) =&gt; void</code> |
+
+**Returns:** <code>Promise&lt;<a href="#pluginlistenerhandle">PluginListenerHandle</a>&gt;</code>
+
+--------------------
+
+
+### addListener('connectionStateChange', ...)
+
+```typescript
+addListener(eventName: 'connectionStateChange', listener: (event: BandConnectionStateEvent) => void) => Promise<PluginListenerHandle>
+```
+
+| Param           | Type                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| **`eventName`** | <code>'connectionStateChange'</code>                                                              |
+| **`listener`**  | <code>(event: <a href="#bandconnectionstateevent">BandConnectionStateEvent</a>) =&gt; void</code> |
+
+**Returns:** <code>Promise&lt;<a href="#pluginlistenerhandle">PluginListenerHandle</a>&gt;</code>
+
+--------------------
+
+
+### addListener('protocol', ...)
+
+```typescript
+addListener(eventName: 'protocol', listener: (event: BandProtocolEvent) => void) => Promise<PluginListenerHandle>
+```
+
+| Param           | Type                                                                                |
+| --------------- | ----------------------------------------------------------------------------------- |
+| **`eventName`** | <code>'protocol'</code>                                                             |
+| **`listener`**  | <code>(event: <a href="#bandprotocolevent">BandProtocolEvent</a>) =&gt; void</code> |
+
+**Returns:** <code>Promise&lt;<a href="#pluginlistenerhandle">PluginListenerHandle</a>&gt;</code>
+
+--------------------
+
+
+### removeAllListeners()
+
+```typescript
+removeAllListeners() => Promise<void>
+```
+
+--------------------
+
+
+### Interfaces
+
+
+#### InitializeOptions
+
+| Prop               | Type                | Description                                    |
+| ------------------ | ------------------- | ---------------------------------------------- |
+| **`baseUrl`**      | <code>string</code> | 측정 데이터를 받을 서버 주소 (예: https://api.example.com/) |
+| **`clientId`**     | <code>string</code> |                                                |
+| **`clientSecret`** | <code>string</code> |                                                |
+
+
+#### SetUserOptions
+
+| Prop          | Type                |
+| ------------- | ------------------- |
+| **`userSno`** | <code>number</code> |
+| **`userAge`** | <code>number</code> |
+
+
+#### BandPermissionStatus
+
+| Prop            | Type                                                        | Description                                                |
+| --------------- | ----------------------------------------------------------- | ---------------------------------------------------------- |
+| **`bluetooth`** | <code><a href="#permissionstate">PermissionState</a></code> | Android 12+: BLUETOOTH_SCAN·CONNECT, 11 이하: 위치 / iOS: 블루투스 |
+
+
+#### StartScanOptions
+
+| Prop            | Type                | Description              |
+| --------------- | ------------------- | ------------------------ |
+| **`timeoutMs`** | <code>number</code> | 자동 종료까지 시간(ms). 기본 10000 |
+
+
+#### ConnectOptions
+
+| Prop              | Type                 | Description              |
+| ----------------- | -------------------- | ------------------------ |
+| **`deviceId`**    | <code>string</code>  |                          |
+| **`autoConnect`** | <code>boolean</code> | 연결이 끊기면 자동 재연결 (기본 true) |
+
+
+#### DeviceOptions
+
+| Prop           | Type                |
+| -------------- | ------------------- |
+| **`deviceId`** | <code>string</code> |
+
+
+#### BandDevice
+
+| Prop           | Type                        | Description                   |
+| -------------- | --------------------------- | ----------------------------- |
+| **`deviceId`** | <code>string</code>         | Android: MAC 주소, iOS: 기기 UUID |
+| **`name`**     | <code>string \| null</code> |                               |
+| **`rssi`**     | <code>number</code>         |                               |
+
+
+#### PluginListenerHandle
+
+| Prop         | Type                                      |
+| ------------ | ----------------------------------------- |
+| **`remove`** | <code>() =&gt; Promise&lt;void&gt;</code> |
+
+
+#### BandConnectionStateEvent
+
+| Prop           | Type                                                                |
+| -------------- | ------------------------------------------------------------------- |
+| **`deviceId`** | <code>string</code>                                                 |
+| **`state`**    | <code><a href="#bandconnectionstate">BandConnectionState</a></code> |
+
+
+#### BandProtocolEvent
+
+| Prop          | Type                                                          | Description                     |
+| ------------- | ------------------------------------------------------------- | ------------------------------- |
+| **`type`**    | <code><a href="#bandprotocoltype">BandProtocolType</a></code> |                                 |
+| **`header`**  | <code>number</code>                                           | 밴드 프로토콜 번호 (패킷 첫 바이트, 1~9)      |
+| **`isError`** | <code>boolean</code>                                          |                                 |
+| **`data`**    | <code><a href="#bandprotocoldata">BandProtocolData</a></code> | 결과값. type에 따라 구조가 다르며, 없는 경우 생략 |
+| **`retCd`**   | <code>string \| null</code>                                   | 서버 응답 코드 (있는 경우)                |
+| **`retMsg`**  | <code>string \| null</code>                                   |                                 |
+
+
+#### BandDaily1Data
+
+PROTOCOL_1: 피부온도·조도·활동량
+
+| Prop           | Type                      |
+| -------------- | ------------------------- |
+| **`skinTemp`** | <code>TimedValue[]</code> |
+| **`lux`**      | <code>TimedValue[]</code> |
+| **`mets`**     | <code>TimedValue[]</code> |
+
+
+#### TimedValue
+
+| Prop        | Type                        | Description              |
+| ----------- | --------------------------- | ------------------------ |
+| **`value`** | <code>number</code>         |                          |
+| **`time`**  | <code>string \| null</code> | 밴드가 기록한 시각 문자열 (없을 수 있음) |
+
+
+#### BandDaily2Data
+
+PROTOCOL_2: 서버가 ECG·PPG raw로 계산한 결과
+
+| Prop                        | Type                        |
+| --------------------------- | --------------------------- |
+| **`systolic`**              | <code>number \| null</code> |
+| **`diastolic`**             | <code>number \| null</code> |
+| **`stress`**                | <code>number \| null</code> |
+| **`bloodSugarVariability`** | <code>number \| null</code> |
+
+
+#### BandHrSpO2Data
+
+PROTOCOL_3_HR_SpO2
+
+| Prop            | Type                        |
+| --------------- | --------------------------- |
+| **`heartRate`** | <code>number \| null</code> |
+| **`spo2`**      | <code>number \| null</code> |
+
+
+#### BandSleepStartData
+
+PROTOCOL_4_SLEEP_START
+
+| Prop            | Type                        |
+| --------------- | --------------------------- |
+| **`sessionId`** | <code>string \| null</code> |
+
+
+#### BandSleepEndData
+
+PROTOCOL_5_SLEEP_END: 서버가 계산한 수면점수
+
+| Prop               | Type                        |
+| ------------------ | --------------------------- |
+| **`sleepQuality`** | <code>number \| null</code> |
+
+
+### Type Aliases
+
+
+#### PermissionState
+
+<code>'prompt' | 'prompt-with-rationale' | 'granted' | 'denied'</code>
+
+
+#### BandConnectionState
+
+<code>'connecting' | 'connected' | 'disconnecting' | 'disconnected'</code>
+
+
+#### BandProtocolType
+
+밴드가 보내는 프로토콜 이벤트 종류 (Android·iOS 공통 이름).
+
+<code>'PROTOCOL_1' | 'PROTOCOL_1_ERROR' | 'PROTOCOL_2_START' | 'PROTOCOL_2' | 'PROTOCOL_2_ERROR' | 'PROTOCOL_2_ERROR_LACK_OF_DATA' | 'PROTOCOL_2_ERROR_PACKET_TRUNCATED' | 'PROTOCOL_3_HR_SpO2' | 'PROTOCOL_3_HR_SpO2_ERROR' | 'PROTOCOL_4_SLEEP_START' | 'PROTOCOL_4_SLEEP_START_ERROR' | 'PROTOCOL_5_SLEEP_END' | 'PROTOCOL_5_SLEEP_END_ERROR' | 'PROTOCOL_6' | 'PROTOCOL_6_ERROR' | 'PROTOCOL_7' | 'PROTOCOL_7_ERROR' | 'PROTOCOL_8' | 'PROTOCOL_8_ERROR' | 'PROTOCOL_9_HR_SpO2' | 'PROTOCOL_9_ERROR'</code>
+
+
+#### BandProtocolData
+
+<code><a href="#banddaily1data">BandDaily1Data</a> | <a href="#banddaily2data">BandDaily2Data</a> | <a href="#bandhrspo2data">BandHrSpO2Data</a> | <a href="#bandsleepstartdata">BandSleepStartData</a> | <a href="#bandsleependdata">BandSleepEndData</a></code>
 
 </docgen-api>
