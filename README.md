@@ -5,7 +5,7 @@ API 설계는 [`docs/API_DESIGN.md`](docs/API_DESIGN.md)를 참고하세요.
 
 | 폴더 | npm 패키지 | Android | iOS |
 |---|---|:---:|:---:|
-| `band/` | `@polihealth/capacitor-band` | ✅ 구현 | 예정 |
+| `band/` | `@polihealth/capacitor-band` | ✅ 구현 | ✅ 구현 |
 | `galaxy-watch/` | `@polihealth/capacitor-galaxy-watch` | ✅ 구현 | — |
 | `samsung-health/` | `@polihealth/capacitor-samsung-health` | ✅ 구현 | — |
 | `integration-app/` | 세 플러그인을 한 앱에 설치하는 통합 테스트 앱 | | |
@@ -29,4 +29,14 @@ npx cap sync android
 ## 확인 상태
 
 - Android: 플러그인별 예제 앱, 통합 앱(.tgz 설치) 모두 `assembleDebug` 성공
-- 실기기 동작 확인: 미완
+- Android 실기기(Galaxy Z Fold6): 세 플러그인 등록, 권한 확인·요청, 밴드 검색 확인. 밴드 연결·워치 수신·삼성헬스 조회는 기기 필요
+- iOS: 예제 앱(SPM) 시뮬레이터 빌드·실행, 플러그인 등록 확인. 실기기(블루투스)는 미확인
+
+## iOS 앱 설정
+
+`Info.plist`에 아래를 추가해야 합니다.
+
+| 키 | 값 |
+|---|---|
+| `NSBluetoothAlwaysUsageDescription` | 블루투스 사용 목적 문구 |
+| `UIBackgroundModes` | `bluetooth-central` (앱이 백그라운드일 때도 밴드 데이터를 받으려면) |

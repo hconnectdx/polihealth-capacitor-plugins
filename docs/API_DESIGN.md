@@ -85,6 +85,17 @@ interface BandProtocolEvent {
 | `PROTOCOL_2_ERROR_PACKET_TRUNCATED` | 2 | 패킷 잘림 (Android만) |
 
 - 일상 측정은 P1 → P2 → P3 순서로 1시간마다 옵니다. 세 결과를 모아 함께 처리하세요.
+
+#### iOS 차이
+
+| 항목 | iOS 동작 |
+|---|---|
+| `deviceId` | MAC 주소 대신 기기 UUID (같은 휴대폰에서 유지) |
+| `connect` 전 검색 | `startScan()`으로 찾은 기기만 연결 가능 |
+| `autoConnect` | 지원하지 않음 (무시) |
+| `getBondedDevices()` | 페어링 목록이 없어 현재 연결된 밴드만 반환 |
+| `PROTOCOL_2_ERROR_PACKET_TRUNCATED` | 발생하지 않음 (Android 전용) |
+| SDK 설치 | SDK 소스를 플러그인에 포함 — CocoaPods·SPM 비공개 저장소 불필요 |
 - 앱이 백그라운드일 때 발생한 이벤트는 보관했다가, 앱이 다시 열리면 전달합니다.
 
 ## 3. `@polihealth/capacitor-galaxy-watch` (Android)
