@@ -20,10 +20,10 @@
   "license": "UNLICENSED",
   "repository": {
     "type": "git",
-    "url": "git+https://example.invalid/polihealth-capacitor-plugins.git"
+    "url": "git+https://github.com/hconnectdx/polihealth-capacitor-plugins.git"
   },
   "bugs": {
-    "url": "https://example.invalid/polihealth-capacitor-plugins/issues"
+    "url": "https://github.com/hconnectdx/polihealth-capacitor-plugins/issues"
   },
   "keywords": [
     "capacitor",
