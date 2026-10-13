@@ -42,7 +42,7 @@ PoliBand.addListener('deviceFound', (d) => showDevice(d));
 // 3) 권한 → 검색 → 연결
 const { bluetooth } = await PoliBand.requestPermissions();
 if (bluetooth !== 'granted') return;
-await PoliBand.startScan();                 // 10초 후 자동 종료
+await PoliBand.startScan({ namePrefix: 'HB-' }); // 경찰 밴드만, 10초 후 자동 종료
 await PoliBand.connect({ deviceId });       // Android: 연결 유지 알림이 함께 켜짐
 ```
 
@@ -63,11 +63,15 @@ await PoliBand.connect({ deviceId });       // Android: 연결 유지 알림이 
 | 구분 | 주기 | 이벤트 순서 |
 |---|---|---|
 | 일상 | 착용·연결 상태에서 **1시간마다** | `PROTOCOL_1`(피부온도·조도·활동량) → `PROTOCOL_2_START` → `PROTOCOL_2`(혈압·스트레스·혈당변이도) → `PROTOCOL_3_HR_SpO2`(심박·SpO₂) |
-| 수면 | 시작 ~ 종료 사이 **약 6분 루틴** 반복 | `PROTOCOL_4_SLEEP_START` → `PROTOCOL_6`(매분) · `PROTOCOL_7`·`PROTOCOL_8`·`PROTOCOL_9_HR_SpO2`(6분마다) → `PROTOCOL_5_SLEEP_END`(수면점수) |
+| 수면 | 시작 ~ 종료 사이 **약 6분 루틴** 반복 | `PROTOCOL_4_SLEEP_START` → `PROTOCOL_6`(측정 중 **1초마다**) · `PROTOCOL_7`·`PROTOCOL_8`·`PROTOCOL_9_HR_SpO2`(6분마다) → `PROTOCOL_5_SLEEP_END`(수면점수) |
 
 - **일상 결과는 P1·P2·P3를 모아서 함께 처리**하세요. 한 회차의 세 결과가 모두 와야 완전한 데이터입니다.
 - `PROTOCOL_2`의 값은 서버가 ECG·PPG 원시 데이터로 계산한 결과입니다.
 - 수면점수(`sleepQuality`)는 종료 시 서버가 계산합니다. 서버가 점수를 내지 못하면 `null`입니다.
+- `PROTOCOL_6`은 밴드가 가속도 패킷을 보낼 때마다(측정 중 초당 1건) 옵니다. 진행 표시용이며 매번 처리할 필요는 없습니다. 서버 업로드는 SDK가 묶음 단위로 합니다.
+- 수면 시작·종료는 **밴드 버튼**으로 합니다. 이미 수면 중일 때 버튼을 누르면 종료(`PROTOCOL_5_SLEEP_END`)로 처리됩니다.
+- 수면이 끝나면 밴드가 잠시 뒤 스스로 연결을 끊을 수 있습니다(실측 약 40초 후). `autoConnect`(기본 true)로 다시 연결됩니다.
+- `_ERROR` 이벤트의 `retCd`·`retMsg`는 서버 응답입니다. 서버 주소·인증값이 맞지 않으면 시작·종료가 `_ERROR`로 옵니다.
 
 ### 수면 종료
 
@@ -85,7 +89,7 @@ Android는 앱이 절전 대상이 되면 약 30초마다 밴드 연결이 끊�
 - 알림 문구는 `connect({ notificationTitle, notificationText })`로 바꿀 수 있습니다.
 - `disconnect()`/`disconnectAll()` 하면 꺼집니다.
 - `keepAlive: false`로 끌 수 있지만 권장하지 않습니다.
-- Android 13 이상은 알림 권한이 없으면 알림이 보이지 않습니다(연결 유지 자체는 동작).
+- Android 13 이상은 알림 권한이 없으면 알림이 보이지 않습니다(연결 유지 자체는 동작). `requestPermissions()`가 알림 권한도 함께 요청합니다.
 
 ### 서버로 가는 데이터
 
@@ -143,8 +147,9 @@ await GalaxyWatch.start();   // 수신 서비스 시작 (알림 표시)
 | 증상 | 원인 / 해결 |
 |---|---|
 | 검색 결과가 0개 | 블루투스 권한 미허용 또는 블루투스 꺼짐. `requestPermissions()` 후 `granted`인지 확인 |
-| 주변 기기가 너무 많이 잡힘 | 검색은 모든 BLE 기기를 돌려줍니다. 이름으로 밴드만 골라 표시하세요 |
+| 주변 기기가 너무 많이 잡힘 | `startScan({ namePrefix: 'HB-' })`로 경찰 밴드만 받으세요(밴드 이름 예: `HB-250526-46`). 다른 기기에 연결하면 페어링 요청 창이 뜰 수 있습니다 |
 | 연결은 되는데 이벤트가 안 옴 | 측정은 밴드에서 시작합니다. 밴드 착용 상태와 측정 주기(일상 1시간)를 확인하세요 |
+| 같은 휴대폰에 다른 앱이 같은 밴드를 쓰는 경우 | 밴드는 한 번에 한 앱에만 연결됩니다. 다른 앱(본앱 등)을 종료하세요 |
 | 일상 데이터가 자주 빠짐 (Android) | 연결 유지(`keepAlive`)를 껐거나, 배터리 최적화로 앱이 제한됨 |
 | `PROTOCOL_2_ERROR_LACK_OF_DATA` | 통신 오류가 아니라 **데이터 부족**. 착용 상태·측정 시간을 확인 |
 | `PROTOCOL_2_ERROR_PACKET_TRUNCATED` (Android) | 패킷이 잘려 그 회차 데이터를 쓸 수 없음. 연결을 끊었다 다시 연결 |

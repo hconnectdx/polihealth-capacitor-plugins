@@ -289,16 +289,19 @@ removeAllListeners() => Promise<void>
 
 #### BandPermissionStatus
 
-| Prop            | Type                                                        | Description                                                |
-| --------------- | ----------------------------------------------------------- | ---------------------------------------------------------- |
-| **`bluetooth`** | <code><a href="#permissionstate">PermissionState</a></code> | Android 12+: BLUETOOTH_SCAN·CONNECT, 11 이하: 위치 / iOS: 블루투스 |
+| Prop                | Type                                                        | Description                                                                                           |
+| ------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **`bluetooth`**     | <code><a href="#permissionstate">PermissionState</a></code> | Android 12+: BLUETOOTH_SCAN·CONNECT, 11 이하: 위치 / iOS: 블루투스                                            |
+| **`notifications`** | <code><a href="#permissionstate">PermissionState</a></code> | Android 13+: 알림. 연결 유지 알림을 표시하는 데 필요합니다(없어도 연결 유지는 동작하지만 알림이 보이지 않음). Android 12 이하·iOS 는 항상 granted. |
 
 
 #### StartScanOptions
 
-| Prop            | Type                | Description              |
-| --------------- | ------------------- | ------------------------ |
-| **`timeoutMs`** | <code>number</code> | 자동 종료까지 시간(ms). 기본 10000 |
+| Prop                 | Type                 | Description                                                                                     |
+| -------------------- | -------------------- | ----------------------------------------------------------------------------------------------- |
+| **`timeoutMs`**      | <code>number</code>  | 자동 종료까지 시간(ms). 기본 10000                                                                        |
+| **`namePrefix`**     | <code>string</code>  | 이 문자로 시작하는 이름의 기기만 전달합니다. 경찰 밴드는 'HB-' 로 시작합니다 (예: HB-250526-46). 지정하지 않으면 이름이 있는 모든 기기를 전달합니다. |
+| **`includeUnnamed`** | <code>boolean</code> | 이름이 없는 기기도 전달할지 (기본 false)                                                                      |
 
 
 #### ConnectResult

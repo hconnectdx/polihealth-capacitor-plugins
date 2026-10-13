@@ -97,6 +97,11 @@ export interface BandConnectionStateEvent {
 export interface BandPermissionStatus {
   /** Android 12+: BLUETOOTH_SCAN·CONNECT, 11 이하: 위치 / iOS: 블루투스 */
   bluetooth: PermissionState;
+  /**
+   * Android 13+: 알림. 연결 유지 알림을 표시하는 데 필요합니다(없어도 연결 유지는 동작하지만 알림이 보이지 않음).
+   * Android 12 이하·iOS 는 항상 granted.
+   */
+  notifications: PermissionState;
 }
 
 export interface InitializeOptions {
@@ -114,6 +119,13 @@ export interface SetUserOptions {
 export interface StartScanOptions {
   /** 자동 종료까지 시간(ms). 기본 10000 */
   timeoutMs?: number;
+  /**
+   * 이 문자로 시작하는 이름의 기기만 전달합니다. 경찰 밴드는 'HB-' 로 시작합니다 (예: HB-250526-46).
+   * 지정하지 않으면 이름이 있는 모든 기기를 전달합니다.
+   */
+  namePrefix?: string;
+  /** 이름이 없는 기기도 전달할지 (기본 false) */
+  includeUnnamed?: boolean;
 }
 
 export interface ConnectOptions {

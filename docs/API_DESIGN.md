@@ -47,8 +47,8 @@ await PoliBand.connect({ deviceId: device.deviceId });
 |---|---|
 | `initialize({ baseUrl, clientId, clientSecret })` | 서버 정보 등록. 앱 시작 시 1회 |
 | `setUser({ userSno, userAge })` | 측정 데이터에 실을 사용자 정보 |
-| `checkPermissions()` / `requestPermissions()` | 블루투스 권한 (Android 12+ SCAN·CONNECT, 11 이하 위치) |
-| `startScan({ timeoutMs? })` / `stopScan()` | 기기 검색. 결과는 `deviceFound` 이벤트 |
+| `checkPermissions()` / `requestPermissions()` | 블루투스 권한 (Android 12+ SCAN·CONNECT, 11 이하 위치) + 알림(Android 13+, 연결 유지 알림용) |
+| `startScan({ timeoutMs?, namePrefix?, includeUnnamed? })` / `stopScan()` | 기기 검색. 결과는 `deviceFound` 이벤트. 이름 없는 기기는 기본 제외, 경찰 밴드만 받으려면 `namePrefix: 'HB-'` |
 | `connect({ deviceId, autoConnect?, keepAlive?, notificationTitle?, notificationText? })` | 연결. 이후 측정 데이터는 `protocol` 이벤트. Android는 연결 유지 알림(포그라운드 서비스)이 함께 켜짐 → `{ keepAlive }` |
 | `disconnect({ deviceId })` / `disconnectAll()` | 연결 해제 (연결 유지 알림도 꺼짐) |
 | `getBondedDevices()` | 페어링된 기기 목록 |

@@ -65,13 +65,13 @@ public class PoliBandPlugin: CAPPlugin, CAPBridgedPlugin {
     // MARK: - 권한
 
     @objc override public func checkPermissions(_ call: CAPPluginCall) {
-        call.resolve(["bluetooth": Self.permissionState()])
+        call.resolve(["bluetooth": Self.permissionState(), "notifications": "granted"])
     }
 
     /// iOS 는 블루투스 관리자가 처음 만들어질 때 권한 창을 띄운다. 사용자가 고를 때까지 기다렸다가 결과를 돌려준다.
     @objc override public func requestPermissions(_ call: CAPPluginCall) {
         guard CBManager.authorization == .notDetermined else {
-            return call.resolve(["bluetooth": Self.permissionState()])
+            return call.resolve(["bluetooth": Self.permissionState(), "notifications": "granted"])
         }
         DispatchQueue.main.async {
             _ = PoliBLE.shared // HCBle 의 CBCentralManager 생성 → 권한 창
@@ -81,7 +81,7 @@ public class PoliBandPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private func waitForAuthorization(_ call: CAPPluginCall, remaining: Int) {
         if CBManager.authorization != .notDetermined || remaining <= 0 {
-            return call.resolve(["bluetooth": Self.permissionState()])
+            return call.resolve(["bluetooth": Self.permissionState(), "notifications": "granted"])
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             self.waitForAuthorization(call, remaining: remaining - 1)
@@ -103,10 +103,16 @@ public class PoliBandPlugin: CAPPlugin, CAPBridgedPlugin {
             return call.reject("블루투스 권한이 없습니다. requestPermissions() 를 먼저 호출하세요.", "PERMISSION_DENIED")
         }
         let timeoutMs = call.getInt("timeoutMs") ?? 10_000
+        let namePrefix = call.getString("namePrefix").flatMap { $0.isEmpty ? nil : $0 }
+        let includeUnnamed = call.getBool("includeUnnamed") ?? false
         DispatchQueue.main.async {
             var seen = Set<UUID>()
             PoliBLE.shared.scan { [weak self] peripheral, _, rssi in
                 guard let self = self else { return }
+                // 이름이 없는 기기·다른 기기를 거른다. 엉뚱한 기기에 연결하면 페어링 요청이 뜰 수 있다.
+                let name = peripheral.name ?? ""
+                if name.isEmpty && (!includeUnnamed || namePrefix != nil) { return }
+                if let prefix = namePrefix, !name.hasPrefix(prefix) { return }
                 self.peripherals[peripheral.identifier] = peripheral
                 guard seen.insert(peripheral.identifier).inserted else { return }
                 self.notifyListeners("deviceFound", data: [

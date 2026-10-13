@@ -33,6 +33,10 @@ import java.util.UUID
             alias = PoliBandPlugin.ALIAS_LOCATION,
             strings = [Manifest.permission.ACCESS_FINE_LOCATION],
         ),
+        Permission(
+            alias = PoliBandPlugin.ALIAS_NOTIFICATIONS,
+            strings = [Manifest.permission.POST_NOTIFICATIONS],
+        ),
     ],
 )
 class PoliBandPlugin : Plugin() {
@@ -40,6 +44,7 @@ class PoliBandPlugin : Plugin() {
     companion object {
         const val ALIAS_BLUETOOTH = "bluetooth"
         const val ALIAS_LOCATION = "location"
+        const val ALIAS_NOTIFICATIONS = "notifications"
         private const val TAG = "PoliBandPlugin"
         private const val CMD_ECG_RESTART = "ECG_RESTART"
         private const val CMD_POLICE_STOP = "POLICE_STOP"
@@ -109,13 +114,20 @@ class PoliBandPlugin : Plugin() {
         call.resolve(permissionResult())
     }
 
+    private val needsNotificationPermission: Boolean
+        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+    /** 블루투스 + (Android 13+) 연결 유지 알림 표시용 알림 권한을 함께 요청한다. */
     @PluginMethod
     override fun requestPermissions(call: PluginCall) {
-        if (getPermissionState(requiredAlias) == PermissionState.GRANTED) {
-            call.resolve(permissionResult())
-        } else {
-            requestPermissionForAlias(requiredAlias, call, "onPermissionResult")
+        val aliases = buildList {
+            if (getPermissionState(requiredAlias) != PermissionState.GRANTED) add(requiredAlias)
+            if (needsNotificationPermission && getPermissionState(ALIAS_NOTIFICATIONS) != PermissionState.GRANTED) {
+                add(ALIAS_NOTIFICATIONS)
+            }
         }
+        if (aliases.isEmpty()) call.resolve(permissionResult())
+        else requestPermissionForAliases(aliases.toTypedArray(), call, "onPermissionResult")
     }
 
     @PermissionCallback
@@ -125,6 +137,11 @@ class PoliBandPlugin : Plugin() {
 
     private fun permissionResult() = JSObject().apply {
         put("bluetooth", getPermissionState(requiredAlias).toString())
+        put(
+            "notifications",
+            if (needsNotificationPermission) getPermissionState(ALIAS_NOTIFICATIONS).toString()
+            else PermissionState.GRANTED.toString(),
+        )
     }
 
     private fun hasBlePermission() = getPermissionState(requiredAlias) == PermissionState.GRANTED
@@ -160,9 +177,15 @@ class PoliBandPlugin : Plugin() {
     fun startScan(call: PluginCall) {
         if (!ensureReady(call)) return
         val timeoutMs = call.getInt("timeoutMs")
+        val namePrefix = call.getString("namePrefix")?.takeIf { it.isNotEmpty() }
+        val includeUnnamed = call.getBoolean("includeUnnamed", false) ?: false
         scannedIds.clear()
         PoliBLE.startScan { result ->
             val device = result.device
+            val name = device.name
+            // 이름이 없는 기기·다른 기기를 거른다. 엉뚱한 기기에 연결하면 페어링 요청 창이 뜰 수 있다.
+            if (name.isNullOrEmpty() && (!includeUnnamed || namePrefix != null)) return@startScan
+            if (namePrefix != null && name?.startsWith(namePrefix) != true) return@startScan
             if (scannedIds.add(device.address)) {
                 notifyListeners("deviceFound", JSObject().apply {
                     put("deviceId", device.address)
