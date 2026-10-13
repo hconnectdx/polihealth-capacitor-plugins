@@ -5,6 +5,7 @@ Ionic(Capacitor) 앱에서 TypeScript로 Polihealth SDK를 쓰기 위한 플러�
 |---|---|
 | [`docs/GUIDE.md`](docs/GUIDE.md) | **연동 가이드** — 설치, 기기별 흐름, 측정 주기, 밴드 명령, 연결 유지, 자주 막히는 지점 |
 | [`docs/API_DESIGN.md`](docs/API_DESIGN.md) | 함수·이벤트·데이터 형식 |
+| [`docs/ERROR_HANDLING.md`](docs/ERROR_HANDLING.md) | **예외 처리** — 오류 코드, 오류 이벤트, 연결 끊김, `null` 값, 밴드 동시 연결 주의 |
 
 | 폴더 | npm 패키지 | Android | iOS |
 |---|---|:---:|:---:|
