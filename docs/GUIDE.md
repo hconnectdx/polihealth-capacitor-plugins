@@ -71,11 +71,13 @@ await PoliBand.connect({ deviceId });       // Android: 연결 유지 알림이 
 | 수면 | 시작 ~ 종료 사이 **약 6분 루틴** 반복 | `PROTOCOL_4_SLEEP_START` → `PROTOCOL_6`(측정 중 **1초마다**) · `PROTOCOL_7`·`PROTOCOL_8`·`PROTOCOL_9_HR_SpO2`(6분마다) → `PROTOCOL_5_SLEEP_END`(수면점수) |
 
 - **일상 결과는 P1·P2·P3를 모아서 함께 처리**하세요. 한 회차의 세 결과가 모두 와야 완전한 데이터입니다.
+- `PROTOCOL_2`와 `PROTOCOL_3_HR_SpO2`는 서버에 동시에 올라가므로 **결과 이벤트 순서가 바뀔 수 있습니다**(P3가 먼저 올 수 있음).
+- `restartDailyMeasurement()`(`ECG_RESTART`)를 보내면 1시간을 기다리지 않고 바로 일상 측정 한 회차가 시작됩니다(실측: 명령 후 약 1분 안에 P1, 약 2분 뒤 P2·P3). 테스트할 때 유용합니다.
 - `PROTOCOL_2`의 값은 서버가 ECG·PPG 원시 데이터로 계산한 결과입니다.
 - 수면점수(`sleepQuality`)는 종료 시 서버가 계산합니다. 서버가 점수를 내지 못하면 `null`입니다.
 - `PROTOCOL_6`은 밴드가 가속도 패킷을 보낼 때마다(측정 중 초당 1건) 옵니다. 진행 표시용이며 매번 처리할 필요는 없습니다. 서버 업로드는 SDK가 묶음 단위로 합니다.
 - 수면 시작·종료는 **밴드 버튼**으로 합니다. 이미 수면 중일 때 버튼을 누르면 종료(`PROTOCOL_5_SLEEP_END`)로 처리됩니다.
-- 수면이 끝나면 밴드가 잠시 뒤 스스로 연결을 끊을 수 있습니다(실측 약 40초 후). `autoConnect`(기본 true)로 다시 연결됩니다.
+- 수면이 끝나면 밴드가 잠시 뒤 스스로 연결을 끊을 수 있습니다(실측 약 40초 후). `autoConnect`(기본 true, Android)로 다시 연결됩니다.
 - `_ERROR` 이벤트의 `retCd`·`retMsg`는 서버 응답입니다. 서버 주소·인증값이 맞지 않으면 시작·종료가 `_ERROR`로 옵니다.
 
 ### 수면 종료

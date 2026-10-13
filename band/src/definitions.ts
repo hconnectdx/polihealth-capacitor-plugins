@@ -72,6 +72,7 @@ export interface BandProtocolEvent {
   type: BandProtocolType;
   /** 밴드 프로토콜 번호 (패킷 첫 바이트, 1~9) */
   header: number;
+  /** type 이 *_ERROR 이거나, 서버 응답 retCd 가 "0"(성공)이 아니면 true */
   isError: boolean;
   /** 결과값. type에 따라 구조가 다르며, 없는 경우 생략 */
   data?: BandProtocolData;
@@ -130,7 +131,9 @@ export interface StartScanOptions {
 
 export interface ConnectOptions {
   deviceId: string;
-  /** 연결이 끊기면 자동 재연결 (기본 true, Android만) */
+  /**
+   * 연결이 끊기면 자동 재연결 (기본 true, Android만). disconnect() 전까지 3초→최대 60초 간격으로 다시 연결합니다.
+   */
   autoConnect?: boolean;
   /**
    * Android: 연결 유지용 포그라운드 서비스(알림 표시)를 켤지 (기본 true).

@@ -16,7 +16,7 @@ enum BandEventMapper {
         var event: [String: Any] = [
             "type": name,
             "header": header(of: name),
-            "isError": name.contains("_ERROR")
+            "isError": name.contains("_ERROR") || isServerFailure(response)
         ]
         if let data = data(of: response) { event["data"] = data }
         if let response = response {
@@ -24,6 +24,12 @@ enum BandEventMapper {
             event["retMsg"] = response.retMsg
         }
         return event
+    }
+
+    /// SDK는 서버 오류를 정상 type 그대로 retCd 만 바꿔 보낼 수 있다. 서버 성공 코드는 "0".
+    private static func isServerFailure(_ response: BaseResponse?) -> Bool {
+        guard let retCd = response?.retCd, !retCd.isEmpty else { return false }
+        return retCd != "0"
     }
 
     /// "PROTOCOL_4_SLEEP_START" → 4

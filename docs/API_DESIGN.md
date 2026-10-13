@@ -69,6 +69,7 @@ await PoliBand.connect({ deviceId: device.deviceId });
 interface BandProtocolEvent {
   type: BandProtocolType;   // 'PROTOCOL_1' … 'PROTOCOL_9_HR_SpO2', 오류는 '_ERROR' 접미사
   header: number;           // 밴드 프로토콜 번호 (0x01~0x09)
+  /** type 이 *_ERROR 이거나, 서버 응답 retCd 가 "0"(성공)이 아니면 true */
   isError: boolean;
   data?: BandProtocolData;  // type별 결과 (아래 표)
   retCd?: string; retMsg?: string;

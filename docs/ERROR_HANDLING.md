@@ -57,6 +57,7 @@ try {
 | `BLUETOOTH_DISABLED` (Android) | 〃 | 블루투스 꺼짐 | 켜 달라고 안내 |
 | `BLUETOOTH_UNAVAILABLE` (Android) | 〃 | 블루투스 없는 기기 | 지원 불가 안내 |
 | `DEVICE_NOT_FOUND` (iOS) | `connect` | 검색으로 찾은 적 없는 `deviceId` | `startScan()` 으로 다시 검색 후 연결 |
+| `NOT_CONNECTED` | `restartDailyMeasurement` | 밴드가 연결되어 있지 않아 명령을 보낼 수 없음 | `connectionStateChange` 가 `connected` 인지 확인 후 다시 호출 |
 
 > `connect()` 가 resolve 되었다고 연결이 끝난 것은 아닙니다. **연결 요청이 접수된 것**이고,
 > 실제 연결은 `connectionStateChange` 의 `state: 'connected'` 로 확인하세요.
@@ -69,7 +70,8 @@ PoliBand.addListener('connectionStateChange', ({ deviceId, state }) => {
 });
 ```
 
-- Android 는 `autoConnect`(기본 true)로 밴드가 다시 범위에 들어오면 스스로 다시 연결합니다. 앱에서 `connect()` 를 반복 호출하지 마세요.
+- Android 는 `autoConnect`(기본 true)이면 플러그인이 다시 연결합니다. 끊긴 뒤 3초부터 시작해 간격을 늘려 가며(최대 60초) `disconnect()` 전까지 계속 시도하고, 밴드가 범위에 돌아오면 붙습니다. 앱에서 `connect()` 를 반복 호출하지 마세요.
+- 끊긴 동안 진행 중이던 일상 회차(P1·P2)는 사라집니다. 다음 주기에 다시 옵니다.
 - 수면 종료 후 약 40초 뒤 밴드가 스스로 연결을 끊는 것은 정상입니다.
 - iOS 는 자동 재연결이 없으므로 `disconnected` 를 받으면 앱에서 `connect()` 를 다시 호출하세요.
 - 사용자가 연결을 해제할 때는 `disconnect()` 를 호출해야 연결 유지 알림도 꺼집니다.
@@ -77,6 +79,10 @@ PoliBand.addListener('connectionStateChange', ({ deviceId, state }) => {
 ### 2-4. `protocol` 오류 이벤트
 
 이벤트의 `isError` 가 `true` 이면 실패입니다. `retCd`·`retMsg` 는 서버 응답이며, 밴드 쪽 문제면 비어 있을 수 있습니다.
+
+> **type 이름만 보고 판단하지 마세요.** 서버가 오류(HTTP 5xx 등)를 내도 SDK가 `PROTOCOL_1` 처럼 정상 이름으로 보내고
+> `retCd` 만 `"500"` 으로 바꾸는 경우가 있습니다. 플러그인은 이때도 `isError: true` 로 표시하므로 **항상 `isError` 로 분기**하세요.
+> 서버 성공 코드는 `retCd: "0"` 입니다.
 
 ```ts
 PoliBand.addListener('protocol', (e) => {
@@ -106,7 +112,7 @@ PoliBand.addListener('protocol', (e) => {
 
 ### 2-6. 수면 종료가 `server` 로 끝난 경우
 
-`stopSleep()` 결과가 `stoppedBy: 'server'` 이면 밴드가 응답하지 않아 서버 세션만 닫은 것입니다.
+`stopSleep()` 결과가 `stoppedBy: 'server'` 이면 밴드가 연결되어 있지 않았거나 응답하지 않아 서버 세션만 닫은 것입니다.
 이때는 `PROTOCOL_5_SLEEP_END` 가 오지 않아 **수면점수가 없습니다.** 밴드 연결 상태를 확인하고, 사용자에게 점수가 없음을 안내하세요.
 
 ---

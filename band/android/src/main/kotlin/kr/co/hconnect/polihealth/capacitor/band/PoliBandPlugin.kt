@@ -8,6 +8,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
@@ -49,6 +50,10 @@ class PoliBandPlugin : Plugin() {
         private const val CMD_ECG_RESTART = "ECG_RESTART"
         private const val CMD_POLICE_STOP = "POLICE_STOP"
         private const val SLEEP_STOP_TIMEOUT_MS = 3_000L
+        private const val RECONNECT_FIRST_DELAY_MS = 3_000L
+        private const val RECONNECT_MAX_DELAY_MS = 60_000L
+        /** 연결이 이 시간 이상 유지되어야 재연결 대기 시간을 처음(3초)으로 되돌린다. 짧게 붙었다 끊기기를 반복할 때 재연결이 몰리지 않게 한다. */
+        private const val RECONNECT_STABLE_MS = 60_000L
 
         // 경찰 밴드 GATT (Nordic UART Service)
         private val SERVICE_UUID: UUID = UUID.fromString("6e400001-b5a3-f393-e0a9-e50e24dcca9e")
@@ -62,6 +67,19 @@ class PoliBandPlugin : Plugin() {
 
     /** connect() 로 연결을 요청한 기기. 모두 해제되면 연결 유지 서비스를 끈다. */
     private val activeDevices = mutableSetOf<String>()
+
+    /** 지금 연결되어 있는 기기 */
+    private val connectedDevices = mutableSetOf<String>()
+
+    /**
+     * autoConnect 로 연결한 기기의 다음 재연결 대기 시간.
+     * SDK(bluetooth-sdk 1.0.11)는 한 번 연결된 뒤 끊기면(status 8 시간초과, 19 밴드가 끊음) 재시도 없이 GATT 를 닫으므로
+     * 플러그인이 직접 다시 연결한다.
+     */
+    private val reconnectDelays = mutableMapOf<String, Long>()
+
+    /** 기기별 마지막 연결 시각 (재연결 대기 시간 초기화 판단용) */
+    private val connectedAt = mutableMapOf<String, Long>()
 
     /** 수면 측정 중인지 (P4·P6~P9 수신 시 true, P5 수신 시 false). stopSleep 의 분기에 쓴다. */
     @Volatile private var sleepMeasuring = false
@@ -223,14 +241,45 @@ class PoliBandPlugin : Plugin() {
             return call.reject("잘못된 deviceId 입니다: $deviceId", "INVALID_ARGUMENT")
         }
 
+        if (autoConnect) reconnectDelays[deviceId] = RECONNECT_FIRST_DELAY_MS else reconnectDelays.remove(deviceId)
+        activeDevices.add(deviceId)
+        connectGatt(deviceId, device, autoConnect)
+        // 앱 화면이 켜져 있는 지금(사용자 조작 시점) 시작해야 Android 12+ 의 백그라운드 시작 제한에 걸리지 않는다.
+        val keepAliveStarted = keepAlive && BandKeepAliveService.start(
+            appContext,
+            call.getString("notificationTitle"),
+            call.getString("notificationText"),
+        )
+        call.resolve(JSObject().apply { put("keepAlive", keepAliveStarted) })
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun connectGatt(deviceId: String, device: android.bluetooth.BluetoothDevice, autoConnect: Boolean) {
         // context 를 넘겨야 수면 시작·종료(P4·P5)가 처리된다. null 이면 SDK가 조용히 건너뛴다.
         PoliBLE.connectDevice(
             context = appContext,
             device = device,
             onConnState = { state ->
+                val stateName = BandEventMapper.connectionState(state)
+                when (stateName) {
+                    "connected" -> {
+                        connectedDevices.add(deviceId)
+                        connectedAt[deviceId] = SystemClock.elapsedRealtime()
+                    }
+                    "disconnected" -> {
+                        connectedDevices.remove(deviceId)
+                        val since = connectedAt.remove(deviceId)
+                        if (since != null && SystemClock.elapsedRealtime() - since >= RECONNECT_STABLE_MS &&
+                            reconnectDelays.containsKey(deviceId)
+                        ) {
+                            reconnectDelays[deviceId] = RECONNECT_FIRST_DELAY_MS
+                        }
+                        scheduleReconnect(deviceId, device)
+                    }
+                }
                 notifyListeners("connectionStateChange", JSObject().apply {
                     put("deviceId", deviceId)
-                    put("state", BandEventMapper.connectionState(state))
+                    put("state", stateName)
                 })
             },
             onGattServiceState = { gatt, services ->
@@ -247,14 +296,24 @@ class PoliBandPlugin : Plugin() {
             onWriteCharacteristic = { _, _ -> },
             autoConnect = autoConnect,
         )
-        activeDevices.add(deviceId)
-        // 앱 화면이 켜져 있는 지금(사용자 조작 시점) 시작해야 Android 12+ 의 백그라운드 시작 제한에 걸리지 않는다.
-        val keepAliveStarted = keepAlive && BandKeepAliveService.start(
-            appContext,
-            call.getString("notificationTitle"),
-            call.getString("notificationText"),
-        )
-        call.resolve(JSObject().apply { put("keepAlive", keepAliveStarted) })
+    }
+
+    /** 사용자가 disconnect() 하지 않았는데 끊긴 경우, 대기 시간을 늘려 가며(3초→최대 60초) 다시 연결한다. */
+    private fun scheduleReconnect(deviceId: String, device: android.bluetooth.BluetoothDevice) {
+        val delay = reconnectDelays[deviceId] ?: return
+        if (deviceId !in activeDevices) return
+        Log.i(TAG, "연결 끊김 → ${delay}ms 후 재연결: $deviceId")
+        mainHandler.postDelayed({
+            if (deviceId !in activeDevices || deviceId in connectedDevices) return@postDelayed
+            reconnectDelays[deviceId] = (delay * 2).coerceAtMost(RECONNECT_MAX_DELAY_MS)
+            connectGatt(deviceId, device, autoConnect = true)
+        }, deviceId, delay)
+    }
+
+    private fun ensureConnected(call: PluginCall, deviceId: String): Boolean {
+        if (deviceId in connectedDevices) return true
+        call.reject("밴드가 연결되어 있지 않습니다: $deviceId", "NOT_CONNECTED")
+        return false
     }
 
     private fun trackSleepState(type: String) {
@@ -269,7 +328,19 @@ class PoliBandPlugin : Plugin() {
     }
 
     private fun releaseDevice(deviceId: String?) {
-        if (deviceId == null) activeDevices.clear() else activeDevices.remove(deviceId)
+        if (deviceId == null) {
+            activeDevices.forEach { mainHandler.removeCallbacksAndMessages(it) }
+            activeDevices.clear()
+            reconnectDelays.clear()
+            connectedDevices.clear()
+            connectedAt.clear()
+        } else {
+            mainHandler.removeCallbacksAndMessages(deviceId)
+            activeDevices.remove(deviceId)
+            reconnectDelays.remove(deviceId)
+            connectedDevices.remove(deviceId)
+            connectedAt.remove(deviceId)
+        }
         if (activeDevices.isEmpty()) BandKeepAliveService.stop(appContext)
     }
 
@@ -293,15 +364,15 @@ class PoliBandPlugin : Plugin() {
     @PluginMethod
     fun disconnect(call: PluginCall) {
         val deviceId = call.getString("deviceId") ?: return call.reject("deviceId 가 필요합니다.", "INVALID_ARGUMENT")
+        releaseDevice(deviceId) // 먼저 해제해야 끊김 콜백에서 재연결하지 않는다
         PoliBLE.disconnectDevice(deviceId)
-        releaseDevice(deviceId)
         call.resolve()
     }
 
     @PluginMethod
     fun disconnectAll(call: PluginCall) {
-        PoliBLE.disconnectAll()
         releaseDevice(null)
+        PoliBLE.disconnectAll()
         call.resolve()
     }
 
@@ -325,6 +396,7 @@ class PoliBandPlugin : Plugin() {
     @PluginMethod
     fun restartDailyMeasurement(call: PluginCall) {
         val deviceId = call.getString("deviceId") ?: return call.reject("deviceId 가 필요합니다.", "INVALID_ARGUMENT")
+        if (!ensureConnected(call, deviceId)) return
         PoliBLE.writeCharacteristic(deviceId, CMD_ECG_RESTART.toByteArray())
         call.resolve()
     }
@@ -338,8 +410,10 @@ class PoliBandPlugin : Plugin() {
     @PluginMethod
     fun stopSleep(call: PluginCall) {
         val deviceId = call.getString("deviceId") ?: return call.reject("deviceId 가 필요합니다.", "INVALID_ARGUMENT")
-        if (!sleepMeasuring) {
+        // 밴드가 연결되어 있지 않으면 종료 명령을 보낼 수 없으므로 서버 세션만 닫는다.
+        if (!sleepMeasuring || deviceId !in connectedDevices) {
             PoliBLE.stopSleepForce(appContext, deviceId)
+            sleepMeasuring = false
             return call.resolve(JSObject().apply { put("stoppedBy", "server") })
         }
         val fallback = Runnable {

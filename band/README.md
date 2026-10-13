@@ -316,7 +316,7 @@ removeAllListeners() => Promise<void>
 | Prop                    | Type                 | Description                                                                                       |
 | ----------------------- | -------------------- | ------------------------------------------------------------------------------------------------- |
 | **`deviceId`**          | <code>string</code>  |                                                                                                   |
-| **`autoConnect`**       | <code>boolean</code> | 연결이 끊기면 자동 재연결 (기본 true, Android만)                                                                |
+| **`autoConnect`**       | <code>boolean</code> | 연결이 끊기면 자동 재연결 (기본 true, Android만). disconnect() 전까지 3초→최대 60초 간격으로 다시 연결합니다.                     |
 | **`keepAlive`**         | <code>boolean</code> | Android: 연결 유지용 포그라운드 서비스(알림 표시)를 켤지 (기본 true). 끄면 절전 시 약 30초마다 연결이 끊겨 일상 측정 데이터가 완성되지 못할 수 있습니다. |
 | **`notificationTitle`** | <code>string</code>  | Android: 연결 유지 알림 제목 (기본 '밴드 연결 유지 중')                                                            |
 | **`notificationText`**  | <code>string</code>  | Android: 연결 유지 알림 내용                                                                              |
@@ -362,14 +362,14 @@ removeAllListeners() => Promise<void>
 
 #### BandProtocolEvent
 
-| Prop          | Type                                                          | Description                     |
-| ------------- | ------------------------------------------------------------- | ------------------------------- |
-| **`type`**    | <code><a href="#bandprotocoltype">BandProtocolType</a></code> |                                 |
-| **`header`**  | <code>number</code>                                           | 밴드 프로토콜 번호 (패킷 첫 바이트, 1~9)      |
-| **`isError`** | <code>boolean</code>                                          |                                 |
-| **`data`**    | <code><a href="#bandprotocoldata">BandProtocolData</a></code> | 결과값. type에 따라 구조가 다르며, 없는 경우 생략 |
-| **`retCd`**   | <code>string \| null</code>                                   | 서버 응답 코드 (있는 경우)                |
-| **`retMsg`**  | <code>string \| null</code>                                   |                                 |
+| Prop          | Type                                                          | Description                                         |
+| ------------- | ------------------------------------------------------------- | --------------------------------------------------- |
+| **`type`**    | <code><a href="#bandprotocoltype">BandProtocolType</a></code> |                                                     |
+| **`header`**  | <code>number</code>                                           | 밴드 프로토콜 번호 (패킷 첫 바이트, 1~9)                          |
+| **`isError`** | <code>boolean</code>                                          | type 이 *_ERROR 이거나, 서버 응답 retCd 가 "0"(성공)이 아니면 true |
+| **`data`**    | <code><a href="#bandprotocoldata">BandProtocolData</a></code> | 결과값. type에 따라 구조가 다르며, 없는 경우 생략                     |
+| **`retCd`**   | <code>string \| null</code>                                   | 서버 응답 코드 (있는 경우)                                    |
+| **`retMsg`**  | <code>string \| null</code>                                   |                                                     |
 
 
 #### BandDaily1Data

@@ -235,6 +235,9 @@ public class PoliBandPlugin: CAPPlugin, CAPBridgedPlugin {
             return call.reject("deviceId 가 올바르지 않습니다.", "INVALID_ARGUMENT")
         }
         DispatchQueue.main.async {
+            guard PoliBLE.shared.isConnected(uuid: uuid) else {
+                return call.reject("밴드가 연결되어 있지 않습니다: \(deviceId)", "NOT_CONNECTED")
+            }
             PoliBLE.shared.writeData(uuid: uuid, Data(self.cmdEcgRestart.utf8))
             call.resolve()
         }
@@ -248,7 +251,9 @@ public class PoliBandPlugin: CAPPlugin, CAPBridgedPlugin {
             return call.reject("deviceId 가 올바르지 않습니다.", "INVALID_ARGUMENT")
         }
         DispatchQueue.main.async {
-            guard self.sleepMeasuring else {
+            // 밴드가 연결되어 있지 않으면 종료 명령을 보낼 수 없으므로 서버 세션만 닫는다.
+            guard self.sleepMeasuring, PoliBLE.shared.isConnected(uuid: uuid) else {
+                self.sleepMeasuring = false
                 PoliBLE.shared.stopSleepForce()
                 return call.resolve(["stoppedBy": "server"])
             }

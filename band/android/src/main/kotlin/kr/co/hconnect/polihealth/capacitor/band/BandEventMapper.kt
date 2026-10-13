@@ -23,13 +23,22 @@ internal object BandEventMapper {
         return JSObject().apply {
             put("type", name)
             put("header", headerOf(name))
-            put("isError", name.contains("_ERROR"))
+            put("isError", name.contains("_ERROR") || isServerFailure(response))
             dataOf(response)?.let { put("data", it) }
             (response as? BaseResponse)?.let {
                 put("retCd", it.retCd ?: JSONObject.NULL)
                 put("retMsg", it.retMsg ?: JSONObject.NULL)
             }
         }
+    }
+
+    /**
+     * SDK는 서버 오류(HTTP 5xx 등)를 잡아 정상 type 그대로 retCd 만 바꿔 보낸다 (예: PROTOCOL_1 + retCd "500").
+     * 서버 성공 코드는 "0" 이므로, retCd 가 있는데 "0" 이 아니면 실패로 본다.
+     */
+    private fun isServerFailure(response: PoliResponse?): Boolean {
+        val retCd = (response as? BaseResponse)?.retCd
+        return !retCd.isNullOrEmpty() && retCd != "0"
     }
 
     /** "PROTOCOL_4_SLEEP_START" → 4 */
