@@ -1,7 +1,10 @@
 # Polihealth Capacitor 플러그인
 
 Ionic(Capacitor) 앱에서 TypeScript로 Polihealth SDK를 쓰기 위한 플러그인 모음입니다.
-API 설계는 [`docs/API_DESIGN.md`](docs/API_DESIGN.md)를 참고하세요.
+| 문서 | 내용 |
+|---|---|
+| [`docs/GUIDE.md`](docs/GUIDE.md) | **연동 가이드** — 설치, 기기별 흐름, 측정 주기, 밴드 명령, 연결 유지, 자주 막히는 지점 |
+| [`docs/API_DESIGN.md`](docs/API_DESIGN.md) | 함수·이벤트·데이터 형식 |
 
 | 폴더 | npm 패키지 | Android | iOS |
 |---|---|:---:|:---:|
@@ -29,7 +32,7 @@ npx cap sync android
 ## 확인 상태
 
 - Android: 플러그인별 예제 앱, 통합 앱(.tgz 설치) 모두 `assembleDebug` 성공
-- Android 실기기(Galaxy Z Fold6): 세 플러그인 등록, 권한 확인·요청, 밴드 검색 확인. 밴드 연결·워치 수신·삼성헬스 조회는 기기 필요
+- Android 실기기(Galaxy Z Fold6): 세 플러그인 등록, 권한 확인·요청, 밴드 검색 확인. 밴드 연결·연결 유지 서비스·워치 수신·삼성헬스 조회는 기기 필요
 - iOS: 예제 앱(SPM) 시뮬레이터 빌드·실행, 플러그인 등록 확인. 실기기(블루투스)는 미확인
 
 ## iOS 앱 설정

@@ -36,6 +36,7 @@ npx cap sync
 * [`disconnect(...)`](#disconnect)
 * [`disconnectAll()`](#disconnectall)
 * [`getBondedDevices()`](#getbondeddevices)
+* [`restartDailyMeasurement(...)`](#restartdailymeasurement)
 * [`stopSleep(...)`](#stopsleep)
 * [`addListener('deviceFound', ...)`](#addlistenerdevicefound-)
 * [`addListener('connectionStateChange', ...)`](#addlistenerconnectionstatechange-)
@@ -128,7 +129,7 @@ stopScan() => Promise<void>
 ### connect(...)
 
 ```typescript
-connect(options: ConnectOptions) => Promise<void>
+connect(options: ConnectOptions) => Promise<ConnectResult>
 ```
 
 연결. 이후 측정 데이터는 'protocol' 이벤트로 전달
@@ -136,6 +137,8 @@ connect(options: ConnectOptions) => Promise<void>
 | Param         | Type                                                      |
 | ------------- | --------------------------------------------------------- |
 | **`options`** | <code><a href="#connectoptions">ConnectOptions</a></code> |
+
+**Returns:** <code>Promise&lt;<a href="#connectresult">ConnectResult</a>&gt;</code>
 
 --------------------
 
@@ -173,17 +176,36 @@ getBondedDevices() => Promise<{ devices: BandDevice[]; }>
 --------------------
 
 
-### stopSleep(...)
+### restartDailyMeasurement(...)
 
 ```typescript
-stopSleep(options: DeviceOptions) => Promise<void>
+restartDailyMeasurement(options: DeviceOptions) => Promise<void>
 ```
 
-진행 중인 수면 측정 강제 종료
+일상 측정 재시작 (밴드에 ECG_RESTART 전송).
+측정 '시작' 명령은 없습니다 — 측정은 밴드에서 시작하고, 앱은 재시작·수면 종료만 보낼 수 있습니다.
 
 | Param         | Type                                                    |
 | ------------- | ------------------------------------------------------- |
 | **`options`** | <code><a href="#deviceoptions">DeviceOptions</a></code> |
+
+--------------------
+
+
+### stopSleep(...)
+
+```typescript
+stopSleep(options: DeviceOptions) => Promise<StopSleepResult>
+```
+
+수면 측정 종료. 밴드에 종료 명령(POLICE_STOP)을 보내고, 밴드가 3초 안에 응답하지 않으면 서버 세션만 종료합니다.
+수면점수는 'protocol' 이벤트의 PROTOCOL_5_SLEEP_END 로 전달됩니다.
+
+| Param         | Type                                                    |
+| ------------- | ------------------------------------------------------- |
+| **`options`** | <code><a href="#deviceoptions">DeviceOptions</a></code> |
+
+**Returns:** <code>Promise&lt;<a href="#stopsleepresult">StopSleepResult</a>&gt;</code>
 
 --------------------
 
@@ -279,12 +301,22 @@ removeAllListeners() => Promise<void>
 | **`timeoutMs`** | <code>number</code> | 자동 종료까지 시간(ms). 기본 10000 |
 
 
+#### ConnectResult
+
+| Prop            | Type                 | Description                                                            |
+| --------------- | -------------------- | ---------------------------------------------------------------------- |
+| **`keepAlive`** | <code>boolean</code> | 연결 유지 서비스가 켜졌는지 (iOS는 항상 false — Info.plist 의 bluetooth-central 로 대신함) |
+
+
 #### ConnectOptions
 
-| Prop              | Type                 | Description              |
-| ----------------- | -------------------- | ------------------------ |
-| **`deviceId`**    | <code>string</code>  |                          |
-| **`autoConnect`** | <code>boolean</code> | 연결이 끊기면 자동 재연결 (기본 true) |
+| Prop                    | Type                 | Description                                                                                       |
+| ----------------------- | -------------------- | ------------------------------------------------------------------------------------------------- |
+| **`deviceId`**          | <code>string</code>  |                                                                                                   |
+| **`autoConnect`**       | <code>boolean</code> | 연결이 끊기면 자동 재연결 (기본 true, Android만)                                                                |
+| **`keepAlive`**         | <code>boolean</code> | Android: 연결 유지용 포그라운드 서비스(알림 표시)를 켤지 (기본 true). 끄면 절전 시 약 30초마다 연결이 끊겨 일상 측정 데이터가 완성되지 못할 수 있습니다. |
+| **`notificationTitle`** | <code>string</code>  | Android: 연결 유지 알림 제목 (기본 '밴드 연결 유지 중')                                                            |
+| **`notificationText`**  | <code>string</code>  | Android: 연결 유지 알림 내용                                                                              |
 
 
 #### DeviceOptions
@@ -301,6 +333,13 @@ removeAllListeners() => Promise<void>
 | **`deviceId`** | <code>string</code>         | Android: MAC 주소, iOS: 기기 UUID |
 | **`name`**     | <code>string \| null</code> |                               |
 | **`rssi`**     | <code>number</code>         |                               |
+
+
+#### StopSleepResult
+
+| Prop            | Type                            | Description                                                                                 |
+| --------------- | ------------------------------- | ------------------------------------------------------------------------------------------- |
+| **`stoppedBy`** | <code>'band' \| 'server'</code> | 'band': 밴드가 종료 명령에 응답(P5)해 서버 종료까지 처리됨. 'server': 측정 중이 아니었거나 밴드가 3초 안에 응답하지 않아 서버 세션만 종료함. |
 
 
 #### PluginListenerHandle

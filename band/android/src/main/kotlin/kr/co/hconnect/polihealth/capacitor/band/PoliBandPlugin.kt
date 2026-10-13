@@ -41,6 +41,9 @@ class PoliBandPlugin : Plugin() {
         const val ALIAS_BLUETOOTH = "bluetooth"
         const val ALIAS_LOCATION = "location"
         private const val TAG = "PoliBandPlugin"
+        private const val CMD_ECG_RESTART = "ECG_RESTART"
+        private const val CMD_POLICE_STOP = "POLICE_STOP"
+        private const val SLEEP_STOP_TIMEOUT_MS = 3_000L
 
         // 경찰 밴드 GATT (Nordic UART Service)
         private val SERVICE_UUID: UUID = UUID.fromString("6e400001-b5a3-f393-e0a9-e50e24dcca9e")
@@ -51,6 +54,15 @@ class PoliBandPlugin : Plugin() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val scannedIds = mutableSetOf<String>()
     private var bleInitialized = false
+
+    /** connect() 로 연결을 요청한 기기. 모두 해제되면 연결 유지 서비스를 끈다. */
+    private val activeDevices = mutableSetOf<String>()
+
+    /** 수면 측정 중인지 (P4·P6~P9 수신 시 true, P5 수신 시 false). stopSleep 의 분기에 쓴다. */
+    @Volatile private var sleepMeasuring = false
+
+    /** stopSleep 이 밴드의 P5 응답을 기다리는 중일 때의 완료 처리 */
+    private var pendingSleepStop: ((String) -> Unit)? = null
 
     /** 이 기기의 OS 버전에서 BLE에 필요한 권한 그룹 */
     private val requiredAlias: String
@@ -180,6 +192,7 @@ class PoliBandPlugin : Plugin() {
         if (!ensureReady(call)) return
         val deviceId = call.getString("deviceId") ?: return call.reject("deviceId 가 필요합니다.", "INVALID_ARGUMENT")
         val autoConnect = call.getBoolean("autoConnect", true) ?: true
+        val keepAlive = call.getBoolean("keepAlive", true) ?: true
         val adapter = (appContext.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager).adapter
         val device = try {
             adapter.getRemoteDevice(deviceId)
@@ -204,13 +217,37 @@ class PoliBandPlugin : Plugin() {
             onBondState = { },
             onSubscriptionState = { },
             onReceive = { type, response ->
+                trackSleepState(type.name)
                 // 앱이 백그라운드일 때 온 측정 결과도 놓치지 않도록 보관 후 전달한다.
                 notifyListeners("protocol", BandEventMapper.toProtocolEvent(type, response), true)
             },
             onWriteCharacteristic = { _, _ -> },
             autoConnect = autoConnect,
         )
-        call.resolve()
+        activeDevices.add(deviceId)
+        // 앱 화면이 켜져 있는 지금(사용자 조작 시점) 시작해야 Android 12+ 의 백그라운드 시작 제한에 걸리지 않는다.
+        val keepAliveStarted = keepAlive && BandKeepAliveService.start(
+            appContext,
+            call.getString("notificationTitle"),
+            call.getString("notificationText"),
+        )
+        call.resolve(JSObject().apply { put("keepAlive", keepAliveStarted) })
+    }
+
+    private fun trackSleepState(type: String) {
+        when {
+            type == "PROTOCOL_4_SLEEP_START" || type in setOf("PROTOCOL_6", "PROTOCOL_7", "PROTOCOL_8", "PROTOCOL_9_HR_SpO2") ->
+                sleepMeasuring = true
+            type.startsWith("PROTOCOL_5_SLEEP_END") -> {
+                sleepMeasuring = false
+                mainHandler.post { pendingSleepStop?.invoke("band") }
+            }
+        }
+    }
+
+    private fun releaseDevice(deviceId: String?) {
+        if (deviceId == null) activeDevices.clear() else activeDevices.remove(deviceId)
+        if (activeDevices.isEmpty()) BandKeepAliveService.stop(appContext)
     }
 
     /** 밴드의 NUS 서비스·특성을 지정하고 수신 알림을 켠다. 이 단계가 없으면 데이터가 들어오지 않는다. */
@@ -234,12 +271,14 @@ class PoliBandPlugin : Plugin() {
     fun disconnect(call: PluginCall) {
         val deviceId = call.getString("deviceId") ?: return call.reject("deviceId 가 필요합니다.", "INVALID_ARGUMENT")
         PoliBLE.disconnectDevice(deviceId)
+        releaseDevice(deviceId)
         call.resolve()
     }
 
     @PluginMethod
     fun disconnectAll(call: PluginCall) {
         PoliBLE.disconnectAll()
+        releaseDevice(null)
         call.resolve()
     }
 
@@ -257,12 +296,41 @@ class PoliBandPlugin : Plugin() {
         call.resolve(JSObject().apply { put("devices", devices) })
     }
 
-    // ── 수면 ──────────────────────────────────────────────────────────────
+    // ── 밴드 명령 ─────────────────────────────────────────────────────────
+    // 측정 "시작" 명령은 없다(밴드에서 시작). 앱이 보낼 수 있는 것은 일상 재시작과 수면 종료뿐이다.
 
+    @PluginMethod
+    fun restartDailyMeasurement(call: PluginCall) {
+        val deviceId = call.getString("deviceId") ?: return call.reject("deviceId 가 필요합니다.", "INVALID_ARGUMENT")
+        PoliBLE.writeCharacteristic(deviceId, CMD_ECG_RESTART.toByteArray())
+        call.resolve()
+    }
+
+    /**
+     * 수면 측정 종료. 본앱·테스터와 같은 순서로 처리한다.
+     * 1) 측정 중이면 밴드에 POLICE_STOP → 밴드가 P5 로 답하고, 그 P5 가 서버 종료까지 처리한다.
+     * 2) 3초 안에 P5 가 없거나 측정 중이 아니면 서버 세션만 강제 종료한다 (stopSleepForce 는 서버에만 알림).
+     * resolve 값 stoppedBy: 'band' | 'server'. 수면점수는 'protocol' 이벤트(PROTOCOL_5_SLEEP_END)로 온다.
+     */
     @PluginMethod
     fun stopSleep(call: PluginCall) {
         val deviceId = call.getString("deviceId") ?: return call.reject("deviceId 가 필요합니다.", "INVALID_ARGUMENT")
-        PoliBLE.stopSleepForce(appContext, deviceId)
-        call.resolve()
+        if (!sleepMeasuring) {
+            PoliBLE.stopSleepForce(appContext, deviceId)
+            return call.resolve(JSObject().apply { put("stoppedBy", "server") })
+        }
+        val fallback = Runnable {
+            pendingSleepStop = null
+            PoliBLE.stopSleepForce(appContext, deviceId)
+            sleepMeasuring = false
+            call.resolve(JSObject().apply { put("stoppedBy", "server") })
+        }
+        pendingSleepStop = { by ->
+            mainHandler.removeCallbacks(fallback)
+            pendingSleepStop = null
+            call.resolve(JSObject().apply { put("stoppedBy", by) })
+        }
+        PoliBLE.writeCharacteristic(deviceId, CMD_POLICE_STOP.toByteArray())
+        mainHandler.postDelayed(fallback, SLEEP_STOP_TIMEOUT_MS)
     }
 }

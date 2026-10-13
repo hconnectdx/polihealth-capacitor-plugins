@@ -19,8 +19,18 @@ public class PoliBandPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "disconnect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "disconnectAll", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getBondedDevices", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "restartDailyMeasurement", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopSleep", returnType: CAPPluginReturnPromise)
     ]
+
+    // 앱이 밴드에 보낼 수 있는 명령 (측정 '시작' 명령은 없다)
+    private let cmdEcgRestart = "ECG_RESTART"
+    private let cmdPoliceStop = "POLICE_STOP"
+
+    /// 수면 측정 중인지 (P4·P6~P9 수신 시 true, P5 수신 시 false)
+    private var sleepMeasuring = false
+    /// stopSleep 이 밴드의 P5 응답을 기다리는 중일 때의 완료 처리
+    private var pendingSleepStop: ((String) -> Void)?
 
     // 경찰 밴드 GATT (Nordic UART Service)
     private let serviceUUID = "6E400001-B5A3-F393-E0A9-E50E24DCCA9E"
@@ -143,12 +153,15 @@ public class PoliBandPlugin: CAPPlugin, CAPBridgedPlugin {
                     self?.configureGatt(uuid: uuid, service: service, characteristics: characteristics)
                 },
                 onReceiveSubscriptionData: { [weak self] type, response in
+                    guard let self = self else { return }
+                    let event = BandEventMapper.protocolEvent(type, response)
+                    DispatchQueue.main.async { self.trackSleepState(event["type"] as? String ?? "") }
                     // 앱이 백그라운드일 때 온 측정 결과도 놓치지 않도록 보관 후 전달한다.
-                    self?.notifyListeners("protocol", data: BandEventMapper.protocolEvent(type, response),
-                                          retainUntilConsumed: true)
+                    self.notifyListeners("protocol", data: event, retainUntilConsumed: true)
                 }
             )
-            call.resolve()
+            // iOS 는 포그라운드 서비스가 없다. 백그라운드 수신은 Info.plist 의 bluetooth-central 로 한다.
+            call.resolve(["keepAlive": false])
         }
     }
 
@@ -167,6 +180,15 @@ public class PoliBandPlugin: CAPPlugin, CAPBridgedPlugin {
             CAPLog.print("PoliBand 쓰기 특성 없음: \(writeUUID)")
         }
         PoliBLE.shared.enableNotifications(uuid: uuid)
+    }
+
+    private func trackSleepState(_ type: String) {
+        if type == "PROTOCOL_4_SLEEP_START" || ["PROTOCOL_6", "PROTOCOL_7", "PROTOCOL_8", "PROTOCOL_9_HR_SpO2"].contains(type) {
+            sleepMeasuring = true
+        } else if type.hasPrefix("PROTOCOL_5_SLEEP_END") {
+            sleepMeasuring = false
+            pendingSleepStop?("band")
+        }
     }
 
     private func notifyConnection(_ deviceId: String, _ state: String) {
@@ -200,13 +222,43 @@ public class PoliBandPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    // MARK: - 수면
+    // MARK: - 밴드 명령
 
-    /// iOS SDK 는 연결된 밴드의 수면 측정을 종료한다 (deviceId 는 Android 와 API 를 맞추기 위한 값).
-    @objc func stopSleep(_ call: CAPPluginCall) {
+    @objc func restartDailyMeasurement(_ call: CAPPluginCall) {
+        guard let deviceId = call.getString("deviceId"), let uuid = UUID(uuidString: deviceId) else {
+            return call.reject("deviceId 가 올바르지 않습니다.", "INVALID_ARGUMENT")
+        }
         DispatchQueue.main.async {
-            PoliBLE.shared.stopSleepForce()
+            PoliBLE.shared.writeData(uuid: uuid, Data(self.cmdEcgRestart.utf8))
             call.resolve()
+        }
+    }
+
+    /// 수면 측정 종료. Android·본앱과 같은 순서:
+    /// 측정 중이면 밴드에 POLICE_STOP → 밴드가 P5 로 답하면 서버 종료까지 처리된다.
+    /// 3초 안에 답이 없거나 측정 중이 아니면 서버 세션만 강제 종료한다.
+    @objc func stopSleep(_ call: CAPPluginCall) {
+        guard let deviceId = call.getString("deviceId"), let uuid = UUID(uuidString: deviceId) else {
+            return call.reject("deviceId 가 올바르지 않습니다.", "INVALID_ARGUMENT")
+        }
+        DispatchQueue.main.async {
+            guard self.sleepMeasuring else {
+                PoliBLE.shared.stopSleepForce()
+                return call.resolve(["stoppedBy": "server"])
+            }
+            let fallback = DispatchWorkItem { [weak self] in
+                self?.pendingSleepStop = nil
+                self?.sleepMeasuring = false
+                PoliBLE.shared.stopSleepForce()
+                call.resolve(["stoppedBy": "server"])
+            }
+            self.pendingSleepStop = { [weak self] by in
+                fallback.cancel()
+                self?.pendingSleepStop = nil
+                call.resolve(["stoppedBy": by])
+            }
+            PoliBLE.shared.writeData(uuid: uuid, Data(self.cmdPoliceStop.utf8))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: fallback)
         }
     }
 }

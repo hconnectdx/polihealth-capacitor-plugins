@@ -11,7 +11,7 @@ PoliBand.addListener('deviceFound', (d) => {
   log('발견', d);
   const b = document.createElement('button');
   b.textContent = `${d.name ?? '(이름 없음)'}  ${d.deviceId}  ${d.rssi}dBm`;
-  b.onclick = () => run('연결', () => PoliBand.connect({ deviceId: d.deviceId }));
+  b.onclick = () => { window.lastDeviceId = d.deviceId; run('연결', () => PoliBand.connect({ deviceId: d.deviceId })); };
   document.getElementById('devices').appendChild(b);
 });
 PoliBand.addListener('connectionStateChange', (e) => log('연결 상태', e));
@@ -21,3 +21,5 @@ window.init = () => run('초기화', () => PoliBand.initialize({ baseUrl: value(
 window.perm = () => run('권한', () => PoliBand.requestPermissions());
 window.scan = () => { document.getElementById('devices').innerHTML = ''; run('검색', () => PoliBand.startScan()); };
 window.disconnectAll = () => run('연결 해제', () => PoliBand.disconnectAll());
+window.restart = () => run('일상 재시작', () => PoliBand.restartDailyMeasurement({ deviceId: window.lastDeviceId }));
+window.stopSleep = () => run('수면 종료', () => PoliBand.stopSleep({ deviceId: window.lastDeviceId }));

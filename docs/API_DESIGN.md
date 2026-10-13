@@ -49,10 +49,13 @@ await PoliBand.connect({ deviceId: device.deviceId });
 | `setUser({ userSno, userAge })` | 측정 데이터에 실을 사용자 정보 |
 | `checkPermissions()` / `requestPermissions()` | 블루투스 권한 (Android 12+ SCAN·CONNECT, 11 이하 위치) |
 | `startScan({ timeoutMs? })` / `stopScan()` | 기기 검색. 결과는 `deviceFound` 이벤트 |
-| `connect({ deviceId, autoConnect? })` | 연결. 이후 측정 데이터는 `protocol` 이벤트 |
-| `disconnect({ deviceId })` / `disconnectAll()` | 연결 해제 |
+| `connect({ deviceId, autoConnect?, keepAlive?, notificationTitle?, notificationText? })` | 연결. 이후 측정 데이터는 `protocol` 이벤트. Android는 연결 유지 알림(포그라운드 서비스)이 함께 켜짐 → `{ keepAlive }` |
+| `disconnect({ deviceId })` / `disconnectAll()` | 연결 해제 (연결 유지 알림도 꺼짐) |
 | `getBondedDevices()` | 페어링된 기기 목록 |
-| `stopSleep({ deviceId })` | 진행 중인 수면 측정 강제 종료 |
+| `restartDailyMeasurement({ deviceId })` | 일상 측정 재시작 (밴드에 `ECG_RESTART`) |
+| `stopSleep({ deviceId })` | 수면 측정 종료. 밴드에 `POLICE_STOP` → 3초 내 응답 없으면 서버 세션만 종료 → `{ stoppedBy: 'band' \| 'server' }` |
+
+> 측정 **시작** 명령은 없습니다. 측정은 밴드에서 시작하고, 앱은 일상 재시작과 수면 종료만 보낼 수 있습니다.
 
 ### 이벤트
 
@@ -147,7 +150,7 @@ await GalaxyWatch.start();
 
 | 플랫폼 | 설정 |
 |---|---|
-| Android | `npx cap sync` 후 별도 작업 없음 (권한 선언은 플러그인 매니페스트에 포함). `minSdkVersion` 29 이상 |
+| Android | `minSdkVersion` 29 이상. 권한·서비스 선언은 플러그인 매니페스트에서 자동으로 합쳐짐 |
 | iOS | `Info.plist`에 `NSBluetoothAlwaysUsageDescription`, 백그라운드 수신 시 `UIBackgroundModes: bluetooth-central` |
 
 ## 6. 1세부 회신 후 확정할 항목

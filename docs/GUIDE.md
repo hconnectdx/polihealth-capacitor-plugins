@@ -1,0 +1,160 @@
+# Polihealth Capacitor 플러그인 연동 가이드
+
+플러그인을 앱에 붙여 실제로 측정 데이터를 받기까지 알아야 할 내용입니다.
+함수·이벤트 목록은 [`API_DESIGN.md`](API_DESIGN.md)를 참고하세요.
+
+---
+
+## 1. 설치
+
+```bash
+npm install ./polihealth-capacitor-band-0.0.1.tgz          # 필요한 것만
+npm install ./polihealth-capacitor-galaxy-watch-0.0.1.tgz
+npm install ./polihealth-capacitor-samsung-health-0.0.1.tgz
+npx cap sync
+```
+
+| 플랫폼 | 앱 프로젝트 설정 |
+|---|---|
+| Android | `android/variables.gradle` 의 `minSdkVersion` 을 **29 이상**으로. 그 외 권한·서비스 선언은 자동으로 합쳐짐 |
+| iOS | `Info.plist` 에 `NSBluetoothAlwaysUsageDescription`(사용 목적 문구), 백그라운드에서도 받으려면 `UIBackgroundModes` 에 `bluetooth-central` |
+
+SDK는 플러그인 안에 들어 있어 GitHub 계정·토큰·비공개 저장소가 필요 없습니다.
+
+---
+
+## 2. 경찰 밴드 (오송밴드)
+
+### 기본 흐름
+
+```ts
+import { PoliBand } from '@polihealth/capacitor-band';
+
+// 1) 앱 시작 시
+await PoliBand.initialize({ baseUrl, clientId, clientSecret });
+await PoliBand.setUser({ userSno, userAge });
+
+// 2) 이벤트 구독 (connect 전에)
+PoliBand.addListener('protocol', (e) => handleBandEvent(e));
+PoliBand.addListener('connectionStateChange', (e) => console.log(e.state));
+PoliBand.addListener('deviceFound', (d) => showDevice(d));
+
+// 3) 권한 → 검색 → 연결
+const { bluetooth } = await PoliBand.requestPermissions();
+if (bluetooth !== 'granted') return;
+await PoliBand.startScan();                 // 10초 후 자동 종료
+await PoliBand.connect({ deviceId });       // Android: 연결 유지 알림이 함께 켜짐
+```
+
+### 측정은 밴드에서 시작합니다
+
+앱에는 측정 **시작** 명령이 없습니다. 밴드를 착용하고 연결해 두면 밴드가 정해진 주기로 측정해 보냅니다.
+앱이 보낼 수 있는 명령은 두 가지뿐입니다.
+
+| 함수 | 밴드 명령 | 용도 |
+|---|---|---|
+| `restartDailyMeasurement({ deviceId })` | `ECG_RESTART` | 일상 측정 다시 시작 |
+| `stopSleep({ deviceId })` | `POLICE_STOP` | 수면 측정 종료 |
+
+수면 측정은 밴드에서 시작하면 `PROTOCOL_4_SLEEP_START` 이벤트가 옵니다.
+
+### 측정 주기와 이벤트 순서
+
+| 구분 | 주기 | 이벤트 순서 |
+|---|---|---|
+| 일상 | 착용·연결 상태에서 **1시간마다** | `PROTOCOL_1`(피부온도·조도·활동량) → `PROTOCOL_2_START` → `PROTOCOL_2`(혈압·스트레스·혈당변이도) → `PROTOCOL_3_HR_SpO2`(심박·SpO₂) |
+| 수면 | 시작 ~ 종료 사이 **약 6분 루틴** 반복 | `PROTOCOL_4_SLEEP_START` → `PROTOCOL_6`(매분) · `PROTOCOL_7`·`PROTOCOL_8`·`PROTOCOL_9_HR_SpO2`(6분마다) → `PROTOCOL_5_SLEEP_END`(수면점수) |
+
+- **일상 결과는 P1·P2·P3를 모아서 함께 처리**하세요. 한 회차의 세 결과가 모두 와야 완전한 데이터입니다.
+- `PROTOCOL_2`의 값은 서버가 ECG·PPG 원시 데이터로 계산한 결과입니다.
+- 수면점수(`sleepQuality`)는 종료 시 서버가 계산합니다. 서버가 점수를 내지 못하면 `null`입니다.
+
+### 수면 종료
+
+```ts
+const { stoppedBy } = await PoliBand.stopSleep({ deviceId });
+// 'band'  : 밴드가 응답해 정상 종료. 수면점수는 PROTOCOL_5_SLEEP_END 이벤트로 옵니다
+// 'server': 측정 중이 아니었거나 밴드가 3초 안에 응답하지 않아 서버 세션만 닫음
+```
+
+### 연결 유지 (Android)
+
+Android는 앱이 절전 대상이 되면 약 30초마다 밴드 연결이 끊깁니다. 일상 P1·P2는 마지막 패킷까지 모아야 서버로 가기 때문에,
+중간에 끊기면 그 회차 데이터가 사라집니다. 그래서 `connect()`가 **연결 유지 알림(포그라운드 서비스)**을 함께 켭니다.
+
+- 알림 문구는 `connect({ notificationTitle, notificationText })`로 바꿀 수 있습니다.
+- `disconnect()`/`disconnectAll()` 하면 꺼집니다.
+- `keepAlive: false`로 끌 수 있지만 권장하지 않습니다.
+- Android 13 이상은 알림 권한이 없으면 알림이 보이지 않습니다(연결 유지 자체는 동작).
+
+### 서버로 가는 데이터
+
+원시 데이터 업로드는 플러그인(SDK)이 `initialize()`의 `baseUrl`로 자동으로 합니다. 앱이 직접 올릴 필요가 없습니다.
+계산 결과(혈압·스트레스·혈당변이도·수면점수 등)는 `protocol` 이벤트로만 오므로, **결과를 저장하려면 앱에서 처리**해야 합니다.
+
+---
+
+## 3. 갤럭시워치 (Android)
+
+### 사전 조건
+
+- 갤럭시워치에 **폴리헬스 워치 앱**이 설치되어 있어야 합니다(워치 앱 설치 파일은 별도 제공).
+- 휴대폰과 워치의 블루투스가 켜져 있어야 합니다. 플러그인이 워치를 찾아 자동으로 연결합니다.
+
+### 기본 흐름
+
+```ts
+import { GalaxyWatch } from '@polihealth/capacitor-galaxy-watch';
+
+await GalaxyWatch.initialize({ baseUrl, clientId, clientSecret }); // 설정은 저장되어 재시작 시 자동 복원
+await GalaxyWatch.setUser({ userSno, userAge });
+GalaxyWatch.addListener('dailyResult', (r) => save(r.data));       // 혈압·스트레스·혈당변이도
+GalaxyWatch.addListener('sleepFinished', (r) => save(r.sleepQuality));
+await GalaxyWatch.requestPermissions();
+await GalaxyWatch.start();   // 수신 서비스 시작 (알림 표시)
+```
+
+| 측정 | 센서 | 주기 | 결과 이벤트 |
+|---|---|---|---|
+| 일상 | ECG 500Hz + PPG 25Hz, 약 60초 | 기본 1시간마다 | `dailyResult` |
+| 수면 | 가속도·PPG 25Hz, 1분 | 5분마다(1분 측정 + 4분 대기), 최대 8시간 | `sleepChunkResult`(청크마다), `sleepFinished`(종료) |
+
+- 측정은 워치 앱에서 시작합니다. 앱은 `stopSleepMeasurement()`로 수면 측정만 끝낼 수 있습니다.
+- `sleepFinished`의 `serverResponded`가 `true`인데 `sleepQuality`가 `null`이면 서버가 점수를 내지 못한 것입니다.
+- 수신 서비스는 앱 화면을 닫아도 계속 동작합니다. 화면이 없던 동안 온 이벤트는 보관했다가 앱이 다시 열리면 전달합니다.
+
+---
+
+## 4. 삼성헬스 (Android)
+
+- **삼성 기기 + 삼성헬스 앱**이 있어야 합니다.
+- 개발·테스트 중에는 삼성헬스 **개발자 모드**를 켜야 합니다.
+  (삼성헬스 → 설정 → 삼성 헬스 정보 → 버전을 10번 누름 → Developer mode ON)
+- 출시하려면 **삼성 파트너십(Data SDK) 승인**이 필요합니다. 승인은 패키지명·서명키 기준입니다.
+- 플러그인은 **조회만** 합니다. 서버 저장은 앱에서 처리합니다.
+- 현재 조회 항목은 걸음수·심박수·산소포화도·피부온도 4종입니다. 삼성헬스 Data SDK는 수면·운동·혈압·혈당 등 25종을 제공하므로, 필요하면 항목을 추가할 수 있습니다.
+
+갤럭시워치 센서 측정도 출시 시 **삼성 파트너십(Sensor SDK) 승인**이 필요합니다(워치 앱 기준).
+
+---
+
+## 5. 자주 막히는 지점
+
+| 증상 | 원인 / 해결 |
+|---|---|
+| 검색 결과가 0개 | 블루투스 권한 미허용 또는 블루투스 꺼짐. `requestPermissions()` 후 `granted`인지 확인 |
+| 주변 기기가 너무 많이 잡힘 | 검색은 모든 BLE 기기를 돌려줍니다. 이름으로 밴드만 골라 표시하세요 |
+| 연결은 되는데 이벤트가 안 옴 | 측정은 밴드에서 시작합니다. 밴드 착용 상태와 측정 주기(일상 1시간)를 확인하세요 |
+| 일상 데이터가 자주 빠짐 (Android) | 연결 유지(`keepAlive`)를 껐거나, 배터리 최적화로 앱이 제한됨 |
+| `PROTOCOL_2_ERROR_LACK_OF_DATA` | 통신 오류가 아니라 **데이터 부족**. 착용 상태·측정 시간을 확인 |
+| `PROTOCOL_2_ERROR_PACKET_TRUNCATED` (Android) | 패킷이 잘려 그 회차 데이터를 쓸 수 없음. 연결을 끊었다 다시 연결 |
+| 수면점수가 `null` | 서버가 점수를 계산하지 못한 경우. 측정 시간이 충분했는지 확인 |
+| 삼성헬스 오류 `SHEALTH_*` / `NOT_SAMSUNG_DEVICE` | 삼성헬스 미설치·구버전·비활성, 또는 삼성 기기가 아님 |
+| iOS에서 갤럭시워치·삼성헬스 | 지원하지 않습니다(Android 전용) |
+
+---
+
+## 6. SDK 업데이트
+
+플러그인에 들어 있는 SDK를 새 버전으로 바꿀 때는 저희가 플러그인 버전을 올려 새 `.tgz`를 전달합니다.
+앱에서는 새 파일로 `npm install` 후 `npx cap sync` 하면 됩니다.

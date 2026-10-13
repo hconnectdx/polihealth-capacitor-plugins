@@ -1,6 +1,6 @@
 import { WebPlugin } from '@capacitor/core';
 
-import type { BandDevice, BandPermissionStatus, PoliBandPlugin } from './definitions';
+import type { BandDevice, BandPermissionStatus, ConnectResult, PoliBandPlugin, StopSleepResult } from './definitions';
 
 /** 브라우저에서는 BLE를 쓸 수 없으므로 모든 기능이 unavailable 입니다. */
 export class PoliBandWeb extends WebPlugin implements PoliBandPlugin {
@@ -26,8 +26,8 @@ export class PoliBandWeb extends WebPlugin implements PoliBandPlugin {
   async stopScan(): Promise<void> {
     this.fail();
   }
-  async connect(): Promise<void> {
-    this.fail();
+  async connect(): Promise<ConnectResult> {
+    return this.fail();
   }
   async disconnect(): Promise<void> {
     this.fail();
@@ -38,7 +38,10 @@ export class PoliBandWeb extends WebPlugin implements PoliBandPlugin {
   async getBondedDevices(): Promise<{ devices: BandDevice[] }> {
     return this.fail();
   }
-  async stopSleep(): Promise<void> {
+  async restartDailyMeasurement(): Promise<void> {
     this.fail();
+  }
+  async stopSleep(): Promise<StopSleepResult> {
+    return this.fail();
   }
 }
