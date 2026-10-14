@@ -56,6 +56,12 @@ await PoliBand.startScan({ namePrefix: 'HB-' }); // 경찰 밴드만, 10초 후 
 await PoliBand.connect({ deviceId });       // Android: 연결 유지 알림이 함께 켜짐
 ```
 
+> **`setUser` 의 `userSno` 회원은 서버에 체중이 등록되어 있어야 합니다.**
+> 앱은 체중을 보내지 않고, 서버가 `userSno` 로 회원 정보를 찾아 그 체중으로 활동량(METs)을 계산합니다.
+> 체중이 비어 있으면 일상 측정 P1(활동량·체온·조도)이 서버에서 실패합니다
+> (`PROTOCOL_1` + `isError: true`, `retCd: "1"`, `retMsg` 에 `getUserWeight() is null`).
+> P2(혈압 등)·P3(심박·산소포화도)는 체중과 상관없이 저장됩니다.
+
 ### 측정은 밴드에서 시작합니다
 
 앱에는 측정 **시작** 명령이 없습니다. 밴드를 착용하고 연결해 두면 밴드가 정해진 주기로 측정해 보냅니다.

@@ -95,6 +95,7 @@ PoliBand.addListener('protocol', (e) => {
 | type | 의미 | 처리 |
 |---|---|---|
 | `PROTOCOL_1_ERROR` / `PROTOCOL_2_ERROR` / `PROTOCOL_3_HR_SpO2_ERROR` | 일상 측정 회차의 서버 전송·계산 실패 | 그 회차는 버림. 다음 주기(1시간)에 다시 옴 |
+| `PROTOCOL_1` + `isError` (`retCd: "1"`, `retMsg` 에 `getUserWeight() is null`) | **회원 체중 미등록.** 서버가 활동량 계산에 `userSno` 회원의 체중을 쓰는데 비어 있음 | 회원 정보에 체중을 등록하도록 안내. P2·P3 는 정상 저장됨 |
 | `PROTOCOL_2_ERROR_LACK_OF_DATA` | **통신 오류가 아니라 데이터 부족**(착용 불량·측정 중 움직임) | 착용 상태 안내 |
 | `PROTOCOL_2_ERROR_PACKET_TRUNCATED` (Android) | 패킷이 잘려 그 회차를 쓸 수 없음 | 연결을 끊었다 다시 연결 |
 | `PROTOCOL_4_SLEEP_START_ERROR` | 수면 시작을 서버에 등록하지 못함 | `retCd`·`retMsg` 확인. 대부분 `baseUrl`·인증값·`userSno` 문제 |
