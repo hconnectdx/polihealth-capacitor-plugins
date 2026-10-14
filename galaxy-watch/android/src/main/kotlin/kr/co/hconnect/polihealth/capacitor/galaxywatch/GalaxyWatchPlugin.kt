@@ -108,6 +108,11 @@ class GalaxyWatchPlugin : Plugin() {
 
     @PluginMethod
     fun start(call: PluginCall) {
+        // 워치 SDK 수신 서비스는 Android 8(API 26) 이상 기능(포그라운드 서비스 시작·알림 채널)을 버전 확인 없이 쓴다.
+        // 갤럭시워치(Wear OS)도 Android 8 미만 폰과는 페어링되지 않으므로, 그 아래에서는 시작하지 않는다.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return call.reject("갤럭시워치 연동은 Android 8.0 이상에서만 지원합니다.", "UNSUPPORTED_OS")
+        }
         if (!WatchSdk.isInitialized) {
             return call.reject("initialize() 를 먼저 호출하세요.", "NOT_INITIALIZED")
         }

@@ -15,9 +15,10 @@ import android.util.Log
 /**
  * 밴드 연결을 살려두는 포그라운드 서비스.
  *
- * 없으면: 앱 프로세스가 절전 대상이 되면 GATT 링크가 supervision timeout(status 8)으로 끊긴다
- * (실측 28~31초마다). 일상 P1·P2 는 마지막 패킷(0xFF)까지 모아야 서버로 전송되므로,
- * 중간에 끊기면 그 회차 데이터는 완성되지 못한다. 본앱·테스터도 같은 방식(포그라운드 서비스 + WakeLock)을 쓴다.
+ * 없으면: 앱이 백그라운드로 가면 프로세스가 정리되거나 절전에 걸려 수신이 멈출 수 있다.
+ * 일상 P1·P2 는 마지막 패킷(0xFF)까지 모아야 서버로 전송되므로, 중간에 멈추면 그 회차 데이터는 완성되지 못한다.
+ * 본앱·테스터도 같은 방식(포그라운드 서비스 + WakeLock)을 쓴다.
+ * (측정 직후 ~34초 주기로 반복되는 status 8 끊김은 밴드 쪽 동작이라 이 서비스로 막을 수 없다 — 재연결로 대응)
  *
  * connect() 부터 disconnect()/disconnectAll() 까지 유지한다. 일시적인 끊김마다 껐다 켜면,
  * 앱이 백그라운드일 때(Android 12+) 포그라운드 서비스를 다시 시작할 수 없어 재연결 후 보호가 사라진다.
@@ -43,13 +44,20 @@ class BandKeepAliveService : Service() {
     }
 
     private fun startForegroundCompat(title: String, text: String) {
-        val manager = getSystemService(NotificationManager::class.java)
-        if (manager.getNotificationChannel(CHANNEL_ID) == null) {
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "밴드 연결", NotificationManager.IMPORTANCE_LOW)
-            )
+        // 알림 채널은 Android 8(API 26)부터 있다. 그 아래는 채널 없이 만든다.
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val manager = getSystemService(NotificationManager::class.java)
+            if (manager.getNotificationChannel(CHANNEL_ID) == null) {
+                manager.createNotificationChannel(
+                    NotificationChannel(CHANNEL_ID, "밴드 연결", NotificationManager.IMPORTANCE_LOW)
+                )
+            }
+            Notification.Builder(this, CHANNEL_ID)
+        } else {
+            @Suppress("DEPRECATION")
+            Notification.Builder(this)
         }
-        val notification: Notification = Notification.Builder(this, CHANNEL_ID)
+        val notification: Notification = builder
             .setContentTitle(title)
             .setContentText(text)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
@@ -80,11 +88,12 @@ class BandKeepAliveService : Service() {
 
         /** @return 시작에 성공했는지 (앱이 백그라운드면 Android 12+ 에서 실패할 수 있다) */
         fun start(context: Context, title: String?, text: String?): Boolean = try {
-            context.startForegroundService(
-                Intent(context, BandKeepAliveService::class.java)
-                    .putExtra(EXTRA_TITLE, title)
-                    .putExtra(EXTRA_TEXT, text)
-            )
+            val intent = Intent(context, BandKeepAliveService::class.java)
+                .putExtra(EXTRA_TITLE, title)
+                .putExtra(EXTRA_TEXT, text)
+            // startForegroundService 는 Android 8(API 26)부터 있다.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
+            else context.startService(intent)
             true
         } catch (e: Exception) {
             Log.e(TAG, "연결 유지 서비스 시작 실패: ${e.message}")

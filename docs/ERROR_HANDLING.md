@@ -126,6 +126,7 @@ PoliBand.addListener('protocol', (e) => {
 | `INVALID_ARGUMENT` | `initialize`, `setUser` | 필수 값 누락 | 코드 수정 |
 | `INIT_FAILED` | `initialize` | SDK 초기화 실패 | 재시도, 계속되면 로그 전달 |
 | `NOT_INITIALIZED` | `start` | `initialize()` 전에 `start()` 호출 | 순서 수정 |
+| `UNSUPPORTED_OS` | `start` | Android 8.0 미만 휴대폰 (갤럭시워치 미지원) | 지원 불가 안내 |
 | `PERMISSION_DENIED` | `start` | 블루투스 권한 없음 | `requestPermissions()` 후 재시도 |
 | `START_FAILED` | `start` | 수신 서비스 시작 실패 | 앱 화면이 켜진 상태에서 다시 호출. 계속되면 `message` 전달 |
 

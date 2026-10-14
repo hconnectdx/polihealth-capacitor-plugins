@@ -10,6 +10,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.core.os.HandlerCompat
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
@@ -253,7 +254,9 @@ class PoliBandPlugin : Plugin() {
         call.resolve(JSObject().apply { put("keepAlive", keepAliveStarted) })
     }
 
-    @SuppressLint("MissingPermission")
+    // PoliBLE.connectDevice 에는 @RequiresApi(Q) 가 붙어 있지만, 실제로 API 29 를 쓰는 곳은 디버그 빌드의 파일 저장(MediaStore)뿐이고
+    // 그마저 SDK 안에서 버전 확인을 한다. 그래서 Android 7(API 24)부터 연결할 수 있다.
+    @SuppressLint("MissingPermission", "NewApi")
     private fun connectGatt(deviceId: String, device: android.bluetooth.BluetoothDevice, autoConnect: Boolean) {
         // context 를 넘겨야 수면 시작·종료(P4·P5)가 처리된다. null 이면 SDK가 조용히 건너뛴다.
         PoliBLE.connectDevice(
@@ -303,7 +306,8 @@ class PoliBandPlugin : Plugin() {
         val delay = reconnectDelays[deviceId] ?: return
         if (deviceId !in activeDevices) return
         Log.i(TAG, "연결 끊김 → ${delay}ms 후 재연결: $deviceId")
-        mainHandler.postDelayed({
+        // token(deviceId) 으로 묶어 두어야 disconnect() 때 이 기기 예약만 취소할 수 있다. HandlerCompat 은 API 28 미만에서도 동작한다.
+        HandlerCompat.postDelayed(mainHandler, {
             if (deviceId !in activeDevices || deviceId in connectedDevices) return@postDelayed
             reconnectDelays[deviceId] = (delay * 2).coerceAtMost(RECONNECT_MAX_DELAY_MS)
             connectGatt(deviceId, device, autoConnect = true)

@@ -33,3 +33,6 @@ window.scan = () => { document.getElementById('devices').innerHTML = ''; run('�
 window.disconnectAll = () => run('연결 해제', () => PoliBand.disconnectAll());
 window.restart = () => run('일상 재시작', () => PoliBand.restartDailyMeasurement({ deviceId: window.lastDeviceId }));
 window.stopSleep = () => run('수면 종료', () => PoliBand.stopSleep({ deviceId: window.lastDeviceId }));
+
+// 밴드 화면 변화를 손으로 기록해 끊김 시각(logcat·HCI 로그)과 맞춰 본다
+window.mark = (what) => log(`표시: ${what}`);

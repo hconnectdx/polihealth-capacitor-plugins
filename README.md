@@ -28,7 +28,7 @@ npx cap sync android
 ```
 
 - SDK(AAR+POM)는 각 플러그인 `android/libs-repo/` 에 들어 있어 GitHub 계정·토큰이 필요 없습니다.
-- 앱의 `android/variables.gradle` 에서 `minSdkVersion` 을 29 이상으로 맞춰야 합니다.
+- 앱의 `minSdkVersion`: 밴드·갤럭시워치는 **24 이상**, 삼성헬스 플러그인까지 쓰면 **29 이상** (삼성 Health Data SDK 요구사항).
 
 ## 확인 상태
 

@@ -151,7 +151,7 @@ await GalaxyWatch.start();
 
 | 플랫폼 | 설정 |
 |---|---|
-| Android | `minSdkVersion` 29 이상. 권한·서비스 선언은 플러그인 매니페스트에서 자동으로 합쳐짐 |
+| Android | `minSdkVersion` 24 이상 (밴드·갤럭시워치). 삼성헬스 플러그인을 쓰면 29 이상. 권한·서비스 선언은 플러그인 매니페스트에서 자동으로 합쳐짐 |
 | iOS | `Info.plist`에 `NSBluetoothAlwaysUsageDescription`, 백그라운드 수신 시 `UIBackgroundModes: bluetooth-central` |
 
 ## 6. 1세부 회신 후 확정할 항목

@@ -26,7 +26,7 @@ android {
     compileSdk = project.hasProperty('compileSdkVersion') ? rootProject.ext.compileSdkVersion : 36
     defaultConfig {
         // 밴드 SDK의 connectDevice 가 API 29(Q) 이상을 요구한다.
-        minSdkVersion project.hasProperty('minSdkVersion') ? Math.max(rootProject.ext.minSdkVersion as int, 29) : 29
+        minSdkVersion project.hasProperty('minSdkVersion') ? Math.max(rootProject.ext.minSdkVersion as int, 24) : 24
         targetSdkVersion project.hasProperty('targetSdkVersion') ? rootProject.ext.targetSdkVersion : 36
         versionCode 1
         versionName "1.0"
