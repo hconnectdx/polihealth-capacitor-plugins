@@ -72,8 +72,8 @@ dependencies {
     implementation project(':capacitor-android')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
     implementation "androidx.core:core-ktx:$androidxCoreKTXVersion"
-    implementation "kr.co.hconnect:polihealth-sdk-android-v2:1.0.4"
-    implementation "kr.co.hconnect:bluetooth-sdk-android-v2:1.0.11"
+    implementation "kr.co.hconnect:polihealth-sdk-android-v2:1.0.5"
+    implementation "kr.co.hconnect:bluetooth-sdk-android-v2:1.0.12"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"

@@ -132,7 +132,7 @@ export interface StartScanOptions {
 export interface ConnectOptions {
   deviceId: string;
   /**
-   * 연결이 끊기면 자동 재연결 (기본 true, Android만). disconnect() 전까지 3초→최대 60초 간격으로 다시 연결합니다.
+   * 연결이 끊기면 자동 재연결 (기본 true, Android만). disconnect() 전까지 밴드가 다시 보이는 즉시(보통 0.1초 안) 다시 연결합니다.
    */
   autoConnect?: boolean;
   /**

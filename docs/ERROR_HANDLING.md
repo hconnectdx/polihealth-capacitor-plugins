@@ -70,7 +70,8 @@ PoliBand.addListener('connectionStateChange', ({ deviceId, state }) => {
 });
 ```
 
-- Android 는 `autoConnect`(기본 true)이면 플러그인이 다시 연결합니다. 끊긴 뒤 3초부터 시작해 간격을 늘려 가며(최대 60초) `disconnect()` 전까지 계속 시도하고, 밴드가 범위에 돌아오면 붙습니다. 앱에서 `connect()` 를 반복 호출하지 마세요.
+- Android 는 `autoConnect`(기본 true)이면 SDK 가 다시 연결합니다. 밴드가 다시 보이는 즉시 붙고(실측 0.06~0.2초, 길어도 수 초), `disconnect()` 전까지 계속 기다립니다. 앱에서 `connect()` 를 반복 호출하지 마세요.
+- 밴드는 측정 직후 약 34초 간격으로 연결을 잠깐 놓습니다(밴드 동작). 그때마다 `disconnected` → `connected` 가 짧게 오가므로, 화면에 끊김을 바로 띄우기보다 몇 초 지켜본 뒤 표시하는 것을 권장합니다.
 - 끊긴 동안 진행 중이던 일상 회차(P1·P2)는 사라집니다. 다음 주기에 다시 옵니다.
 - 수면 종료 후 약 40초 뒤 밴드가 스스로 연결을 끊는 것은 정상입니다.
 - iOS 는 자동 재연결이 없으므로 `disconnected` 를 받으면 앱에서 `connect()` 를 다시 호출하세요.
