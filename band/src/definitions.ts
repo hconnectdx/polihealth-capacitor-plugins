@@ -70,6 +70,12 @@ export type BandProtocolData =
 
 export interface BandProtocolEvent {
   type: BandProtocolType;
+  /** 이벤트를 보낸 밴드 (connect 에 넘긴 deviceId). Android 만 */
+  deviceId?: string;
+  /** 앱이 이벤트를 받은 시각 (ISO 8601, 휴대폰 시간대. 예: 2026-10-16T11:02:03.120+09:00). Android 만 */
+  receivedAt?: string;
+  /** data 항목별 단위 (예: { systolic: 'mmHg', heartRate: 'bpm' }). data 가 있을 때만. Android 만 */
+  units?: Record<string, string>;
   /** 밴드 프로토콜 번호 (패킷 첫 바이트, 1~9) */
   header: number;
   /** type 이 *_ERROR 이거나, 서버 응답 retCd 가 "0"(성공)이 아니면 true */

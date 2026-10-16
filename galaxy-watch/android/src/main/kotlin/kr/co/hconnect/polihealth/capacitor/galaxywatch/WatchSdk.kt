@@ -10,6 +10,9 @@ import kr.co.hconnect.polihealth_galaxy_watch_android_sdk.callback.ServerSdkCall
 import kr.co.hconnect.polihealth_galaxy_watch_android_sdk.proto.SensorSamples
 import kr.co.hconnect.polihealth_galaxy_watch_android_sdk.proto.SensorType
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** initialize() 로 받은 설정. 앱 프로세스가 다시 뜰 때 자동 초기화에 쓴다. */
 internal data class WatchConfig(
@@ -81,8 +84,14 @@ internal object WatchEventBus {
 
     fun detach() = synchronized(lock) { sink = null }
 
+    /** 마지막으로 연결된 워치 이름. 모든 이벤트에 deviceName 으로 붙인다. */
+    @Volatile var deviceName: String? = null
+
     /** @param bufferIfDetached 원시 센서 데이터처럼 큰 이벤트는 false 로 보관하지 않는다 */
     fun emit(name: String, data: JSObject, bufferIfDetached: Boolean = true) {
+        // 모든 이벤트에 받은 시각과 워치 이름을 붙인다 (화면이 없던 동안 보관된 이벤트도 실제 받은 시각이 남는다)
+        data.put("receivedAt", SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US).format(Date()))
+        deviceName?.let { if (!data.has("deviceName")) data.put("deviceName", it) }
         val target = synchronized(lock) {
             sink ?: run {
                 if (bufferIfDetached) {
@@ -122,8 +131,10 @@ internal object WatchSdk {
     /** SDK 콜백 → JS 이벤트. 콜백은 메인이 아닌 스레드에서 온다. */
     private class Callback(private val forwardSensorData: Boolean) : ServerSdkCallback {
 
-        override fun onConnected(deviceName: String) =
+        override fun onConnected(deviceName: String) {
+            WatchEventBus.deviceName = deviceName
             WatchEventBus.emit("connected", JSObject().apply { put("deviceName", deviceName) })
+        }
 
         override fun onDisconnected() = WatchEventBus.emit("disconnected", JSObject())
 
@@ -158,6 +169,7 @@ internal object WatchSdk {
                 put("sessionId", sessionId)
                 put("sleepQuality", sleepQuality ?: JSONObject.NULL)
                 put("serverResponded", serverResponded)
+                put("units", JSObject().apply { put("sleepQuality", "점") })
             })
 
         override fun onProtocol2_1Result(sessionId: String, success: Boolean, httpCode: Int, body: String) =
@@ -166,7 +178,12 @@ internal object WatchSdk {
                 put("success", success)
                 put("httpCode", httpCode)
                 put("body", body)
-                parseDailyData(body)?.let { put("data", it) }
+                parseDailyData(body)?.let {
+                    put("data", it)
+                    put("units", JSObject().apply {
+                        put("systolic", "mmHg"); put("diastolic", "mmHg"); put("stress", "%"); put("bloodSugarVariability", "%")
+                    })
+                }
             })
 
         override fun onProtocol8_1Result(sessionId: String, success: Boolean, httpCode: Int, body: String) =

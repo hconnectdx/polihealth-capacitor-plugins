@@ -358,13 +358,14 @@ removeAllListeners() => Promise<void>
 
 #### WatchDailyResultEvent
 
-| Prop            | Type                                                      | Description                   |
-| --------------- | --------------------------------------------------------- | ----------------------------- |
-| **`sessionId`** | <code>string</code>                                       |                               |
-| **`success`**   | <code>boolean</code>                                      |                               |
-| **`httpCode`**  | <code>number</code>                                       |                               |
-| **`data`**      | <code><a href="#watchdailydata">WatchDailyData</a></code> | 서버 응답에서 꺼낸 계산 결과 (응답에 없으면 생략) |
-| **`body`**      | <code>string</code>                                       | 서버 응답 원문                      |
+| Prop            | Type                                                            | Description                                                             |
+| --------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **`sessionId`** | <code>string</code>                                             |                                                                         |
+| **`units`**     | <code><a href="#record">Record</a>&lt;string, string&gt;</code> | data 항목별 단위 (systolic·diastolic: mmHg, stress·bloodSugarVariability: %) |
+| **`success`**   | <code>boolean</code>                                            |                                                                         |
+| **`httpCode`**  | <code>number</code>                                             |                                                                         |
+| **`data`**      | <code><a href="#watchdailydata">WatchDailyData</a></code>       | 서버 응답에서 꺼낸 계산 결과 (응답에 없으면 생략)                                           |
+| **`body`**      | <code>string</code>                                             | 서버 응답 원문                                                                |
 
 
 #### WatchDailyData
@@ -391,11 +392,12 @@ removeAllListeners() => Promise<void>
 
 #### WatchSleepFinishedEvent
 
-| Prop                  | Type                        | Description                                                       |
-| --------------------- | --------------------------- | ----------------------------------------------------------------- |
-| **`sessionId`**       | <code>string</code>         |                                                                   |
-| **`sleepQuality`**    | <code>number \| null</code> | 서버가 계산한 수면점수 (없으면 null)                                           |
-| **`serverResponded`** | <code>boolean</code>        | 서버가 정상 응답(2xx)했는지. true 인데 sleepQuality 가 null 이면 서버가 점수를 내지 못한 것 |
+| Prop                  | Type                                                            | Description                                                       |
+| --------------------- | --------------------------------------------------------------- | ----------------------------------------------------------------- |
+| **`sessionId`**       | <code>string</code>                                             |                                                                   |
+| **`units`**           | <code><a href="#record">Record</a>&lt;string, string&gt;</code> | { sleepQuality: '점' }                                             |
+| **`sleepQuality`**    | <code>number \| null</code>                                     | 서버가 계산한 수면점수 (없으면 null)                                           |
+| **`serverResponded`** | <code>boolean</code>                                            | 서버가 정상 응답(2xx)했는지. true 인데 sleepQuality 가 null 이면 서버가 점수를 내지 못한 것 |
 
 
 #### WatchSensorDataEvent
@@ -441,6 +443,13 @@ Polihealth 서버.
 #### WatchMeasurementType
 
 <code>'ECG' | 'SLEEP' | 'STOP'</code>
+
+
+#### Record
+
+Construct a type with a set of properties K of type T
+
+<code>{ [P in K]: T; }</code>
 
 
 #### WatchSensorType

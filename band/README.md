@@ -365,14 +365,17 @@ removeAllListeners() => Promise<void>
 
 #### BandProtocolEvent
 
-| Prop          | Type                                                          | Description                                         |
-| ------------- | ------------------------------------------------------------- | --------------------------------------------------- |
-| **`type`**    | <code><a href="#bandprotocoltype">BandProtocolType</a></code> |                                                     |
-| **`header`**  | <code>number</code>                                           | 밴드 프로토콜 번호 (패킷 첫 바이트, 1~9)                          |
-| **`isError`** | <code>boolean</code>                                          | type 이 *_ERROR 이거나, 서버 응답 retCd 가 "0"(성공)이 아니면 true |
-| **`data`**    | <code><a href="#bandprotocoldata">BandProtocolData</a></code> | 결과값. type에 따라 구조가 다르며, 없는 경우 생략                     |
-| **`retCd`**   | <code>string \| null</code>                                   | 서버 응답 코드 (있는 경우)                                    |
-| **`retMsg`**  | <code>string \| null</code>                                   |                                                     |
+| Prop             | Type                                                            | Description                                                                      |
+| ---------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **`type`**       | <code><a href="#bandprotocoltype">BandProtocolType</a></code>   |                                                                                  |
+| **`deviceId`**   | <code>string</code>                                             | 이벤트를 보낸 밴드 (connect 에 넘긴 deviceId). Android 만                                    |
+| **`receivedAt`** | <code>string</code>                                             | 앱이 이벤트를 받은 시각 (ISO 8601, 휴대폰 시간대. 예: 2026-10-16T11:02:03.120+09:00). Android 만   |
+| **`units`**      | <code><a href="#record">Record</a>&lt;string, string&gt;</code> | data 항목별 단위 (예: { systolic: 'mmHg', heartRate: 'bpm' }). data 가 있을 때만. Android 만 |
+| **`header`**     | <code>number</code>                                             | 밴드 프로토콜 번호 (패킷 첫 바이트, 1~9)                                                       |
+| **`isError`**    | <code>boolean</code>                                            | type 이 *_ERROR 이거나, 서버 응답 retCd 가 "0"(성공)이 아니면 true                              |
+| **`data`**       | <code><a href="#bandprotocoldata">BandProtocolData</a></code>   | 결과값. type에 따라 구조가 다르며, 없는 경우 생략                                                  |
+| **`retCd`**      | <code>string \| null</code>                                     | 서버 응답 코드 (있는 경우)                                                                 |
+| **`retMsg`**     | <code>string \| null</code>                                     |                                                                                  |
 
 
 #### BandDaily1Data
@@ -460,6 +463,13 @@ Polihealth 서버.
 밴드가 보내는 프로토콜 이벤트 종류 (Android·iOS 공통 이름).
 
 <code>'PROTOCOL_1' | 'PROTOCOL_1_ERROR' | 'PROTOCOL_2_START' | 'PROTOCOL_2' | 'PROTOCOL_2_ERROR' | 'PROTOCOL_2_ERROR_LACK_OF_DATA' | 'PROTOCOL_2_ERROR_PACKET_TRUNCATED' | 'PROTOCOL_3_HR_SpO2' | 'PROTOCOL_3_HR_SpO2_ERROR' | 'PROTOCOL_4_SLEEP_START' | 'PROTOCOL_4_SLEEP_START_ERROR' | 'PROTOCOL_5_SLEEP_END' | 'PROTOCOL_5_SLEEP_END_ERROR' | 'PROTOCOL_6' | 'PROTOCOL_6_ERROR' | 'PROTOCOL_7' | 'PROTOCOL_7_ERROR' | 'PROTOCOL_8' | 'PROTOCOL_8_ERROR' | 'PROTOCOL_9_HR_SpO2' | 'PROTOCOL_9_ERROR'</code>
+
+
+#### Record
+
+Construct a type with a set of properties K of type T
+
+<code>{ [P in K]: T; }</code>
 
 
 #### BandProtocolData

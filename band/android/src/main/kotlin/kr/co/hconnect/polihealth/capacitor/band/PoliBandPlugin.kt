@@ -241,6 +241,9 @@ class PoliBandPlugin : Plugin() {
             return call.reject("잘못된 deviceId 입니다: $deviceId", "INVALID_ARGUMENT")
         }
 
+        // 앱을 최근 앱에서 지운 뒤 다시 열면, 연결 유지 서비스 덕분에 SDK 연결은 남아 있는데 이벤트를 받던 이전 화면은 사라진 상태다.
+        // 이때 그대로 connectDevice 를 부르면 SDK 가 "이미 연결됨"으로 보고 새 콜백을 붙이지 않으므로, 먼저 정리하고 새로 연결한다.
+        if (deviceId !in activeDevices) PoliBLE.disconnectDevice(deviceId)
         activeDevices.add(deviceId)
         connectGatt(deviceId, device, autoConnect)
         // 앱 화면이 켜져 있는 지금(사용자 조작 시점) 시작해야 Android 12+ 의 백그라운드 시작 제한에 걸리지 않는다.
@@ -280,7 +283,7 @@ class PoliBandPlugin : Plugin() {
             onReceive = { type, response ->
                 trackSleepState(type.name)
                 // 앱이 백그라운드일 때 온 측정 결과도 놓치지 않도록 보관 후 전달한다.
-                notifyListeners("protocol", BandEventMapper.toProtocolEvent(type, response), true)
+                notifyListeners("protocol", BandEventMapper.toProtocolEvent(deviceId, type, response), true)
             },
             onWriteCharacteristic = { _, _ -> },
             autoConnect = autoConnect,

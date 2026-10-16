@@ -11,6 +11,9 @@ import kr.co.hconnect.polihealth_sdk_android_v2.api.dto.response.Daily3Response
 import kr.co.hconnect.polihealth_sdk_android_v2.api.dto.response.PoliResponse
 import kr.co.hconnect.polihealth_sdk_android_v2.api.dto.response.SleepResponse
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * 밴드 SDK의 (ProtocolType, PoliResponse) 를 JS 이벤트 객체로 바꾼다.
@@ -18,13 +21,18 @@ import org.json.JSONObject
  */
 internal object BandEventMapper {
 
-    fun toProtocolEvent(type: ProtocolType, response: PoliResponse?): JSObject {
+    fun toProtocolEvent(deviceId: String, type: ProtocolType, response: PoliResponse?): JSObject {
         val name = type.name
         return JSObject().apply {
             put("type", name)
+            put("deviceId", deviceId)
+            put("receivedAt", nowIso())
             put("header", headerOf(name))
             put("isError", name.contains("_ERROR") || isServerFailure(response))
-            dataOf(response)?.let { put("data", it) }
+            dataOf(response)?.let {
+                put("data", it)
+                unitsOf(response)?.let { u -> put("units", u) }
+            }
             (response as? BaseResponse)?.let {
                 put("retCd", it.retCd ?: JSONObject.NULL)
                 put("retMsg", it.retMsg ?: JSONObject.NULL)
@@ -39,6 +47,20 @@ internal object BandEventMapper {
     private fun isServerFailure(response: PoliResponse?): Boolean {
         val retCd = (response as? BaseResponse)?.retCd
         return !retCd.isNullOrEmpty() && retCd != "0"
+    }
+
+    /** 앱이 이벤트를 받은 시각 (ISO 8601, 휴대폰 현지 시간대) */
+    fun nowIso(): String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", Locale.US).format(Date())
+
+    /** data 의 항목별 단위 (Polihealth 서버 API 정의서 기준) */
+    private fun unitsOf(response: PoliResponse?): JSObject? = when (response) {
+        is Daily1Response -> JSObject().apply { put("skinTemp", "°C"); put("lux", "lx"); put("mets", "METs") }
+        is Daily2Response -> JSObject().apply {
+            put("systolic", "mmHg"); put("diastolic", "mmHg"); put("stress", "%"); put("bloodSugarVariability", "%")
+        }
+        is Daily3Response -> JSObject().apply { put("heartRate", "bpm"); put("spo2", "%") }
+        is SleepEndResponse -> JSObject().apply { put("sleepQuality", "점") }
+        else -> null
     }
 
     /** "PROTOCOL_4_SLEEP_START" → 4 */

@@ -45,8 +45,18 @@ export interface WatchDailyData {
   bloodSugarVariability: number | null;
 }
 
-export interface WatchDailyResultEvent {
+/** 모든 워치 이벤트에 공통으로 붙는 값 */
+export interface WatchEventCommon {
+  /** 앱이 이벤트를 받은 시각 (ISO 8601, 휴대폰 시간대) */
+  receivedAt: string;
+  /** 연결된 워치 이름 (연결된 적이 있을 때) */
+  deviceName?: string;
+}
+
+export interface WatchDailyResultEvent extends WatchEventCommon {
   sessionId: string;
+  /** data 항목별 단위 (systolic·diastolic: mmHg, stress·bloodSugarVariability: %) */
+  units?: Record<string, string>;
   success: boolean;
   httpCode: number;
   /** 서버 응답에서 꺼낸 계산 결과 (응답에 없으면 생략) */
@@ -55,15 +65,17 @@ export interface WatchDailyResultEvent {
   body: string;
 }
 
-export interface WatchSleepChunkResultEvent {
+export interface WatchSleepChunkResultEvent extends WatchEventCommon {
   sessionId: string;
   success: boolean;
   httpCode: number;
   body: string;
 }
 
-export interface WatchSleepFinishedEvent {
+export interface WatchSleepFinishedEvent extends WatchEventCommon {
   sessionId: string;
+  /** { sleepQuality: '점' } */
+  units?: Record<string, string>;
   /** 서버가 계산한 수면점수 (없으면 null) */
   sleepQuality: number | null;
   /** 서버가 정상 응답(2xx)했는지. true 인데 sleepQuality 가 null 이면 서버가 점수를 내지 못한 것 */
