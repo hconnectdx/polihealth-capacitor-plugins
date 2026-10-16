@@ -31,13 +31,14 @@ class GalaxyWatchPlugin : Plugin() {
         const val ALIAS_NOTIFICATIONS = "notifications"
 
         /**
-         * initialize({ server }) 로 고르는 Polihealth 서버.
-         * 워치 SDK 는 폴리헬스 본앱의 BASE_URL_JWT 를 쓴다 (개발 서버만 주소가 다름).
+         * initialize({ server }) 로 고르는 Polihealth 서버 (밴드 플러그인과 같은 주소).
+         * 본앱 debugDev 의 BASE_URL_JWT(healthon-service-dev.azurewebsites.net)는 DNS 에 없는 주소라 쓰지 않는다.
+         * 워치 API(poli/day/protocol2-1, poli/sleep/*)는 mapi-dev 에 있다.
          */
         private val SERVER_URLS = mapOf(
             "production" to "https://mapi.health-on.co.kr/",
             "staging" to "https://mapi-stg.health-on.co.kr/",
-            "development" to "https://healthon-service-dev.azurewebsites.net/",
+            "development" to "https://mapi-dev.health-on.co.kr/",
         )
     }
 
