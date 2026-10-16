@@ -21,7 +21,7 @@
 | 경찰밴드 | 밴드 기기 (이름이 `HB-` 로 시작). 같은 휴대폰에 폴리헬스 앱 등 같은 밴드를 쓰는 앱이 있다면 테스트 중에는 **종료** |
 | 갤럭시워치 | 갤럭시워치4 이후 모델 + 워치에 **폴리헬스 워치 앱 (필수)** 설치 + 워치 **헬스 플랫폼 개발자 모드** 켜기 (아래 방법) |
 | 삼성헬스 | 삼성 휴대폰 + 삼성헬스 앱 + 삼성헬스 **개발자 모드** 켜기 (4장 참고) |
-| 서버 | `initialize()` 에 넣을 서버 주소·`clientId`·`clientSecret`, 테스트용 `userSno` (서버에 체중이 등록된 회원) — 담당자에게 요청 |
+| 서버·계정 | `initialize()` 의 서버 선택, 메일로 받은 `clientId`·`clientSecret`, 테스트용 `userSno`·나이 — 아래 [초기화에 넣는 값](#초기화에-넣는-값) 참고 |
 
 > 폴리헬스 워치 앱은 워치에서 센서 측정을 하는 앱이라, 테스트뿐 아니라 실제 사용자 워치에도 필요합니다. 실제 사용자 배포 방식은 별도로 협의합니다.
 
@@ -62,6 +62,23 @@ SDK는 플러그인 안에 들어 있어 GitHub 계정·토큰·비공개 저장
 > 24 그대로 두고 삼성헬스 플러그인을 설치하면 빌드(매니페스트 병합)가 실패합니다.
 > 밴드·갤럭시워치만 쓴다면 24 그대로 두면 됩니다.
 
+### 초기화에 넣는 값
+
+| 값 | 내용 | 어디서 받나 |
+|---|---|---|
+| `server` | `'production'`(운영) · `'staging'`(스테이지) · `'development'`(개발) 중 하나 | 직접 선택. 서버 주소는 플러그인이 정합니다 (아래 표) |
+| `clientId` · `clientSecret` | 서버별 인증 값 | **메일로 전달**드립니다 |
+| `userSno` | Polihealth 서버의 사용자 일련번호 | 사용자 등록 API(`POST /poli/users`)로 발급받은 값을 **로그인 정보**로 갖고 있다가 `setUser` 에 넣습니다 |
+| `userAge` | 사용자 나이 | **로그인 정보**. 혈압 계산(P2)에 쓰입니다 |
+
+| `server` | 밴드 | 갤럭시워치 |
+|---|---|---|
+| `production` (운영) | `https://mapi.health-on.co.kr/` | `https://mapi.health-on.co.kr/` |
+| `staging` (스테이지) | `https://mapi-stg.health-on.co.kr/` | `https://mapi-stg.health-on.co.kr/` |
+| `development` (개발) | `https://mapi-dev.health-on.co.kr/` | `https://healthon-service-dev.azurewebsites.net/` |
+
+> 서버 주소를 직접 지정해야 하는 특수한 경우에만 `baseUrl` 을 함께 넘기면 `server` 대신 그 주소를 씁니다.
+
 ---
 
 ## 2. 경찰 밴드 (오송밴드)
@@ -77,8 +94,8 @@ SDK는 플러그인 안에 들어 있어 GitHub 계정·토큰·비공개 저장
 import { PoliBand } from '@polihealth/capacitor-band';
 
 // 1) 앱 시작 시
-await PoliBand.initialize({ baseUrl, clientId, clientSecret });
-await PoliBand.setUser({ userSno, userAge });
+await PoliBand.initialize({ server: 'staging', clientId, clientSecret }); // 메일로 받은 인증 값
+await PoliBand.setUser({ userSno, userAge });                            // 로그인 정보
 
 // 2) 이벤트 구독 (connect 전에)
 PoliBand.addListener('protocol', (e) => handleBandEvent(e));
@@ -153,7 +170,7 @@ Android는 앱이 절전 대상이 되면 약 30초마다 밴드 연결이 끊�
 
 ### 서버로 가는 데이터
 
-원시 데이터 업로드는 플러그인(SDK)이 `initialize()`의 `baseUrl`로 자동으로 합니다. 앱이 직접 올릴 필요가 없습니다.
+원시 데이터 업로드는 플러그인(SDK)이 `initialize()`에서 고른 서버로 자동으로 합니다. 앱이 직접 올릴 필요가 없습니다.
 계산 결과(혈압·스트레스·혈당변이도·수면점수 등)는 `protocol` 이벤트로만 오므로, **결과를 저장하려면 앱에서 처리**해야 합니다.
 
 ---
@@ -172,7 +189,7 @@ Android는 앱이 절전 대상이 되면 약 30초마다 밴드 연결이 끊�
 ```ts
 import { GalaxyWatch } from '@polihealth/capacitor-galaxy-watch';
 
-await GalaxyWatch.initialize({ baseUrl, clientId, clientSecret }); // 설정은 저장되어 재시작 시 자동 복원
+await GalaxyWatch.initialize({ server: 'staging', clientId, clientSecret }); // 설정은 저장되어 재시작 시 자동 복원
 await GalaxyWatch.setUser({ userSno, userAge });
 GalaxyWatch.addListener('dailyResult', (r) => save(r.data));       // 혈압·스트레스·혈당변이도
 GalaxyWatch.addListener('sleepFinished', (r) => save(r.sleepQuality));

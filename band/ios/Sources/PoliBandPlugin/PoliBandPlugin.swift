@@ -43,11 +43,25 @@ public class PoliBandPlugin: CAPPlugin, CAPBridgedPlugin {
 
     // MARK: - 초기화
 
+    /// initialize({ server }) 로 고르는 Polihealth 서버 (폴리헬스 본앱의 빌드별 BASE_URL 과 같음)
+    private static let serverUrls = [
+        "production": "https://mapi.health-on.co.kr/",
+        "staging": "https://mapi-stg.health-on.co.kr/",
+        "development": "https://mapi-dev.health-on.co.kr/"
+    ]
+
     @objc func initialize(_ call: CAPPluginCall) {
-        guard let baseUrl = call.getString("baseUrl"),
-              let clientId = call.getString("clientId"),
+        // server(운영·스테이지·개발) 중 하나를 고른다. baseUrl 을 주면 그 주소를 우선 쓴다(특수한 경우용).
+        let server = call.getString("server")
+        guard let baseUrl = call.getString("baseUrl") ?? server.flatMap({ Self.serverUrls[$0] }) else {
+            if let server = server {
+                return call.reject("server 는 production·staging·development 중 하나여야 합니다: \(server)", "INVALID_ARGUMENT")
+            }
+            return call.reject("server(production·staging·development)가 필요합니다.", "INVALID_ARGUMENT")
+        }
+        guard let clientId = call.getString("clientId"),
               let clientSecret = call.getString("clientSecret") else {
-            return call.reject("baseUrl, clientId, clientSecret 이 필요합니다.", "INVALID_ARGUMENT")
+            return call.reject("clientId, clientSecret 이 필요합니다.", "INVALID_ARGUMENT")
         }
         PoliAPI.shared.initialize(baseUrl: baseUrl, clientId: clientId, clientSecret: clientSecret)
         call.resolve()

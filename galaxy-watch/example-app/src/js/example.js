@@ -12,9 +12,16 @@ for (const ev of ['connected', 'disconnected', 'trackingStarted', 'trackingFinis
   GalaxyWatch.addListener(ev, (e) => log(ev, e));
 }
 
+// 1) 서버 선택 + 메일로 받은 인증 값  2) 로그인 정보
 window.init = () => run('초기화', () => GalaxyWatch.initialize({
-  baseUrl: value('baseUrl') || 'https://example.invalid/', clientId: value('clientId') || '-', clientSecret: value('clientSecret') || '-',
-}));
+  server: value('server'),
+  clientId: value('clientId'),
+  clientSecret: value('clientSecret'),
+}))
+  .then(() => value('userSno') && run('사용자', () => GalaxyWatch.setUser({
+    userSno: Number(value('userSno')),
+    userAge: Number(value('userAge') || 30),
+  })));
 window.perm = () => run('권한', () => GalaxyWatch.requestPermissions());
 window.start = () => run('시작', () => GalaxyWatch.start());
 window.stop = () => run('종료', () => GalaxyWatch.stop());

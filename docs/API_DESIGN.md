@@ -28,7 +28,7 @@ Ionic(Capacitor) 앱에서 TypeScript로 Polihealth SDK를 사용하기 위한 �
 ```ts
 import { PoliBand } from '@polihealth/capacitor-band';
 
-await PoliBand.initialize({ baseUrl, clientId, clientSecret });
+await PoliBand.initialize({ server: 'staging', clientId, clientSecret });
 await PoliBand.setUser({ userSno: 1234, userAge: 30 });
 await PoliBand.requestPermissions();
 
@@ -45,7 +45,7 @@ await PoliBand.connect({ deviceId: device.deviceId });
 
 | 함수 | 설명 |
 |---|---|
-| `initialize({ baseUrl, clientId, clientSecret })` | 서버 정보 등록. 앱 시작 시 1회 |
+| `initialize({ server, clientId, clientSecret })` | 서버 선택(`production`·`staging`·`development`)과 인증 값 등록. 앱 시작 시 1회 |
 | `setUser({ userSno, userAge })` | 측정 데이터에 실을 사용자 정보 |
 | `checkPermissions()` / `requestPermissions()` | 블루투스 권한 (Android 12+ SCAN·CONNECT, 11 이하 위치) + 알림(Android 13+, 연결 유지 알림용) |
 | `startScan({ timeoutMs?, namePrefix?, includeUnnamed? })` / `stopScan()` | 기기 검색. 결과는 `deviceFound` 이벤트. 이름 없는 기기는 기본 제외, 경찰 밴드만 받으려면 `namePrefix: 'HB-'` |
@@ -107,7 +107,7 @@ interface BandProtocolEvent {
 ```ts
 import { GalaxyWatch } from '@polihealth/capacitor-galaxy-watch';
 
-await GalaxyWatch.initialize({ baseUrl, clientId, clientSecret });
+await GalaxyWatch.initialize({ server: 'staging', clientId, clientSecret });
 await GalaxyWatch.setUser({ userSno: 1234, userAge: 30 });
 await GalaxyWatch.requestPermissions();
 GalaxyWatch.addListener('dailyResult', (r) => console.log(r.data));
@@ -116,7 +116,7 @@ await GalaxyWatch.start();
 
 | 함수 | 설명 |
 |---|---|
-| `initialize({ baseUrl, clientId, clientSecret, autoUpload?, forwardSensorData? })` | 서버 정보 등록. 설정은 저장되어 앱 재시작 시 자동 복원 |
+| `initialize({ server, clientId, clientSecret, autoUpload?, forwardSensorData? })` | 서버 선택과 인증 값 등록. 설정은 저장되어 앱 재시작 시 자동 복원 |
 | `setUser({ userSno, userAge })` | 사용자 정보 |
 | `checkPermissions()` / `requestPermissions()` | 블루투스 + 알림(Android 13+) |
 | `start()` / `stop()` / `isRunning()` | 워치 수신 서비스(포그라운드 서비스) 시작·종료 |

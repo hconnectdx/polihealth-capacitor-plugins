@@ -29,6 +29,16 @@ class GalaxyWatchPlugin : Plugin() {
         const val ALIAS_BLUETOOTH = "bluetooth"
         const val ALIAS_LOCATION = "location"
         const val ALIAS_NOTIFICATIONS = "notifications"
+
+        /**
+         * initialize({ server }) 로 고르는 Polihealth 서버.
+         * 워치 SDK 는 폴리헬스 본앱의 BASE_URL_JWT 를 쓴다 (개발 서버만 주소가 다름).
+         */
+        private val SERVER_URLS = mapOf(
+            "production" to "https://mapi.health-on.co.kr/",
+            "staging" to "https://mapi-stg.health-on.co.kr/",
+            "development" to "https://healthon-service-dev.azurewebsites.net/",
+        )
     }
 
     private val bleAlias: String
@@ -50,8 +60,13 @@ class GalaxyWatchPlugin : Plugin() {
 
     @PluginMethod
     fun initialize(call: PluginCall) {
+        // server(운영·스테이지·개발) 중 하나를 고른다. baseUrl 을 주면 그 주소를 우선 쓴다(특수한 경우용).
+        val server = call.getString("server")
+        val baseUrl = call.getString("baseUrl")
+            ?: server?.let { SERVER_URLS[it] ?: return call.reject("server 는 production·staging·development 중 하나여야 합니다: $it", "INVALID_ARGUMENT") }
+            ?: return call.reject("server(production·staging·development)가 필요합니다.", "INVALID_ARGUMENT")
         val config = WatchConfig(
-            baseUrl = call.getString("baseUrl") ?: return call.reject("baseUrl 이 필요합니다.", "INVALID_ARGUMENT"),
+            baseUrl = baseUrl,
             clientId = call.getString("clientId") ?: return call.reject("clientId 가 필요합니다.", "INVALID_ARGUMENT"),
             clientSecret = call.getString("clientSecret") ?: return call.reject("clientSecret 이 필요합니다.", "INVALID_ARGUMENT"),
             autoUpload = call.getBoolean("autoUpload", true) ?: true,

@@ -50,6 +50,13 @@ class PoliBandPlugin : Plugin() {
         private const val CMD_POLICE_STOP = "POLICE_STOP"
         private const val SLEEP_STOP_TIMEOUT_MS = 3_000L
 
+        /** initialize({ server }) 로 고르는 Polihealth 서버 (폴리헬스 본앱의 빌드별 BASE_URL 과 같음) */
+        private val SERVER_URLS = mapOf(
+            "production" to "https://mapi.health-on.co.kr/",
+            "staging" to "https://mapi-stg.health-on.co.kr/",
+            "development" to "https://mapi-dev.health-on.co.kr/",
+        )
+
         // 경찰 밴드 GATT (Nordic UART Service)
         private val SERVICE_UUID: UUID = UUID.fromString("6e400001-b5a3-f393-e0a9-e50e24dcca9e")
         private val WRITE_UUID: UUID = UUID.fromString("6e400002-b5a3-f393-e0a9-e50e24dcca9e")
@@ -86,7 +93,11 @@ class PoliBandPlugin : Plugin() {
 
     @PluginMethod
     fun initialize(call: PluginCall) {
-        val baseUrl = call.getString("baseUrl") ?: return call.reject("baseUrl 이 필요합니다.", "INVALID_ARGUMENT")
+        // server(운영·스테이지·개발) 중 하나를 고른다. baseUrl 을 주면 그 주소를 우선 쓴다(특수한 경우용).
+        val server = call.getString("server")
+        val baseUrl = call.getString("baseUrl")
+            ?: server?.let { SERVER_URLS[it] ?: return call.reject("server 는 production·staging·development 중 하나여야 합니다: $it", "INVALID_ARGUMENT") }
+            ?: return call.reject("server(production·staging·development)가 필요합니다.", "INVALID_ARGUMENT")
         val clientId = call.getString("clientId") ?: return call.reject("clientId 가 필요합니다.", "INVALID_ARGUMENT")
         val clientSecret = call.getString("clientSecret") ?: return call.reject("clientSecret 이 필요합니다.", "INVALID_ARGUMENT")
         try {

@@ -7,28 +7,39 @@
     <style>
       body { font-family: -apple-system, sans-serif; margin: 16px; }
       button { margin: 4px 4px 4px 0; padding: 8px 12px; }
-      input { width: 100%; padding: 6px; margin-bottom: 6px; box-sizing: border-box; }
+      input, select { width: 100%; padding: 6px; margin-bottom: 6px; box-sizing: border-box; }
+      label { display: block; font-size: 13px; font-weight: bold; margin-top: 8px; }
+      .hint { font-size: 12px; color: #666; margin: 0 0 4px; }
       #devices button { display: block; width: 100%; text-align: left; }
       #log { font: 12px monospace; white-space: pre-wrap; background: #f4f4f4; padding: 8px; max-height: 45vh; overflow: auto; }
     </style>
   </head>
   <body>
     <h3>PoliBand 플러그인 테스트</h3>
-    <input id="baseUrl" placeholder="baseUrl (예: https://api.example.com/)" />
+
+    <label for="server">서버</label>
+    <select id="server">
+      <option value="production">운영 · mapi.health-on.co.kr</option>
+      <option value="staging" selected>스테이지 · mapi-stg.health-on.co.kr</option>
+      <option value="development">개발 · mapi-dev.health-on.co.kr</option>
+    </select>
+
+    <label>인증 값</label>
+    <p class="hint">서버별 clientId·clientSecret 은 메일로 전달드립니다.</p>
     <input id="clientId" placeholder="clientId" />
     <input id="clientSecret" placeholder="clientSecret" />
-    <input id="userSno" placeholder="userSno (서버 결과값 확인용)" inputmode="numeric" />
+
+    <label>로그인 정보</label>
+    <p class="hint">로그인한 사용자의 회원 번호(userSno)와 나이를 넣습니다.</p>
+    <input id="userSno" placeholder="userSno" inputmode="numeric" />
     <input id="userAge" placeholder="userAge" inputmode="numeric" />
+
     <button onclick="init()">초기화</button>
     <button onclick="perm()">권한 요청</button>
     <button onclick="scan()">검색</button>
     <button onclick="disconnectAll()">연결 해제</button>
     <button onclick="restart()">일상 재시작</button>
     <button onclick="stopSleep()">수면 종료</button>
-    <br />
-    <button onclick="mark('화면 꺼짐')">화면 꺼짐</button>
-    <button onclick="mark('화면 켜짐')">화면 켜짐</button>
-    <button onclick="mark('로고/부팅 화면')">로고/부팅 화면</button>
     <div id="devices"></div>
     <div id="log"></div>
     <script src="./js/example.js" type="module"></script>

@@ -1,8 +1,17 @@
 import type { PermissionState, PluginListenerHandle } from '@capacitor/core';
 
+/**
+ * Polihealth 서버.
+ * - production: 운영 / staging: 스테이지 / development: 개발
+ */
+export type PolihealthServer = 'production' | 'staging' | 'development';
+
 export interface InitializeOptions {
-  /** 측정 데이터를 받을 서버 주소 */
-  baseUrl: string;
+  /** 연결할 Polihealth 서버 (운영·스테이지·개발). 서버 주소는 플러그인이 정합니다. */
+  server: PolihealthServer;
+  /** 서버 주소를 직접 지정할 때만 사용 (server 보다 우선). 보통은 쓰지 않습니다. */
+  baseUrl?: string;
+  /** 인증 값 — 서버별로 메일로 전달드립니다. */
   clientId: string;
   clientSecret: string;
   /** 측정 데이터를 SDK가 서버로 자동 업로드할지 (기본 true). false 면 sensorData 로 직접 처리 */
@@ -11,8 +20,11 @@ export interface InitializeOptions {
   forwardSensorData?: boolean;
 }
 
+/** 로그인한 사용자 정보에서 가져와 넣습니다 (서버 회원 번호·나이). */
 export interface SetUserOptions {
+  /** 서버 회원 번호 (로그인 정보) */
   userSno: number;
+  /** 나이 (로그인 정보) */
   userAge: number;
 }
 

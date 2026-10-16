@@ -272,19 +272,22 @@ removeAllListeners() => Promise<void>
 
 #### InitializeOptions
 
-| Prop               | Type                | Description                                    |
-| ------------------ | ------------------- | ---------------------------------------------- |
-| **`baseUrl`**      | <code>string</code> | 측정 데이터를 받을 서버 주소 (예: https://api.example.com/) |
-| **`clientId`**     | <code>string</code> |                                                |
-| **`clientSecret`** | <code>string</code> |                                                |
+| Prop               | Type                                                          | Description                                        |
+| ------------------ | ------------------------------------------------------------- | -------------------------------------------------- |
+| **`server`**       | <code><a href="#polihealthserver">PolihealthServer</a></code> | 연결할 Polihealth 서버 (운영·스테이지·개발). 서버 주소는 플러그인이 정합니다. |
+| **`baseUrl`**      | <code>string</code>                                           | 서버 주소를 직접 지정할 때만 사용 (server 보다 우선). 보통은 쓰지 않습니다.   |
+| **`clientId`**     | <code>string</code>                                           | 인증 값 — 서버별로 메일로 전달드립니다.                            |
+| **`clientSecret`** | <code>string</code>                                           |                                                    |
 
 
 #### SetUserOptions
 
-| Prop          | Type                |
-| ------------- | ------------------- |
-| **`userSno`** | <code>number</code> |
-| **`userAge`** | <code>number</code> |
+로그인한 사용자 정보에서 가져와 넣습니다 (서버 회원 번호·나이).
+
+| Prop          | Type                | Description       |
+| ------------- | ------------------- | ----------------- |
+| **`userSno`** | <code>number</code> | 서버 회원 번호 (로그인 정보) |
+| **`userAge`** | <code>number</code> | 나이 (로그인 정보)       |
 
 
 #### BandPermissionStatus
@@ -432,6 +435,14 @@ PROTOCOL_5_SLEEP_END: 서버가 계산한 수면점수
 
 
 ### Type Aliases
+
+
+#### PolihealthServer
+
+Polihealth 서버.
+- production: 운영 / staging: 스테이지 / development: 개발
+
+<code>'production' | 'staging' | 'development'</code>
 
 
 #### PermissionState
