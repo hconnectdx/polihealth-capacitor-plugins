@@ -46,7 +46,6 @@ class PoliBandPlugin : Plugin() {
         const val ALIAS_LOCATION = "location"
         const val ALIAS_NOTIFICATIONS = "notifications"
         private const val TAG = "PoliBandPlugin"
-        private const val CMD_ECG_RESTART = "ECG_RESTART"
         private const val CMD_POLICE_STOP = "POLICE_STOP"
         private const val SLEEP_STOP_TIMEOUT_MS = 3_000L
 
@@ -290,12 +289,6 @@ class PoliBandPlugin : Plugin() {
         )
     }
 
-    private fun ensureConnected(call: PluginCall, deviceId: String): Boolean {
-        if (deviceId in connectedDevices) return true
-        call.reject("밴드가 연결되어 있지 않습니다: $deviceId", "NOT_CONNECTED")
-        return false
-    }
-
     private fun trackSleepState(type: String) {
         when {
             type == "PROTOCOL_4_SLEEP_START" || type in setOf("PROTOCOL_6", "PROTOCOL_7", "PROTOCOL_8", "PROTOCOL_9_HR_SpO2") ->
@@ -365,15 +358,7 @@ class PoliBandPlugin : Plugin() {
     }
 
     // ── 밴드 명령 ─────────────────────────────────────────────────────────
-    // 측정 "시작" 명령은 없다(밴드에서 시작). 앱이 보낼 수 있는 것은 일상 재시작과 수면 종료뿐이다.
-
-    @PluginMethod
-    fun restartDailyMeasurement(call: PluginCall) {
-        val deviceId = call.getString("deviceId") ?: return call.reject("deviceId 가 필요합니다.", "INVALID_ARGUMENT")
-        if (!ensureConnected(call, deviceId)) return
-        PoliBLE.writeCharacteristic(deviceId, CMD_ECG_RESTART.toByteArray())
-        call.resolve()
-    }
+    // 측정 "시작" 명령은 없다(밴드 버튼으로 시작). 앱이 보낼 수 있는 것은 수면 종료뿐이다.
 
     /**
      * 수면 측정 종료. 본앱·테스터와 같은 순서로 처리한다.

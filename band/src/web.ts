@@ -38,9 +38,6 @@ export class PoliBandWeb extends WebPlugin implements PoliBandPlugin {
   async getBondedDevices(): Promise<{ devices: BandDevice[] }> {
     return this.fail();
   }
-  async restartDailyMeasurement(): Promise<void> {
-    this.fail();
-  }
   async stopSleep(): Promise<StopSleepResult> {
     return this.fail();
   }

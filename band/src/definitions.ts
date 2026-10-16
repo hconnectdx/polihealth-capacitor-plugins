@@ -201,12 +201,6 @@ export interface PoliBandPlugin {
   getBondedDevices(): Promise<{ devices: BandDevice[] }>;
 
   /**
-   * 일상 측정 재시작 (밴드에 ECG_RESTART 전송).
-   * 측정 '시작' 명령은 없습니다 — 측정은 밴드에서 시작하고, 앱은 재시작·수면 종료만 보낼 수 있습니다.
-   */
-  restartDailyMeasurement(options: DeviceOptions): Promise<void>;
-
-  /**
    * 수면 측정 종료. 밴드에 종료 명령(POLICE_STOP)을 보내고, 밴드가 3초 안에 응답하지 않으면 서버 세션만 종료합니다.
    * 수면점수는 'protocol' 이벤트의 PROTOCOL_5_SLEEP_END 로 전달됩니다.
    */

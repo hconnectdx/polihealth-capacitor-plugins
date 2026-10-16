@@ -57,7 +57,6 @@ try {
 | `BLUETOOTH_DISABLED` (Android) | 〃 | 블루투스 꺼짐 | 켜 달라고 안내 |
 | `BLUETOOTH_UNAVAILABLE` (Android) | 〃 | 블루투스 없는 기기 | 지원 불가 안내 |
 | `DEVICE_NOT_FOUND` (iOS) | `connect` | 검색으로 찾은 적 없는 `deviceId` | `startScan()` 으로 다시 검색 후 연결 |
-| `NOT_CONNECTED` | `restartDailyMeasurement` | 밴드가 연결되어 있지 않아 명령을 보낼 수 없음 | `connectionStateChange` 가 `connected` 인지 확인 후 다시 호출 |
 
 > `connect()` 가 resolve 되었다고 연결이 끝난 것은 아닙니다. **연결 요청이 접수된 것**이고,
 > 실제 연결은 `connectionStateChange` 의 `state: 'connected'` 로 확인하세요.

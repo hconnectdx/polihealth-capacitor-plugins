@@ -19,12 +19,10 @@ public class PoliBandPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "disconnect", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "disconnectAll", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getBondedDevices", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "restartDailyMeasurement", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopSleep", returnType: CAPPluginReturnPromise)
     ]
 
     // 앱이 밴드에 보낼 수 있는 명령 (측정 '시작' 명령은 없다)
-    private let cmdEcgRestart = "ECG_RESTART"
     private let cmdPoliceStop = "POLICE_STOP"
 
     /// 수면 측정 중인지 (P4·P6~P9 수신 시 true, P5 수신 시 false)
@@ -243,19 +241,6 @@ public class PoliBandPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     // MARK: - 밴드 명령
-
-    @objc func restartDailyMeasurement(_ call: CAPPluginCall) {
-        guard let deviceId = call.getString("deviceId"), let uuid = UUID(uuidString: deviceId) else {
-            return call.reject("deviceId 가 올바르지 않습니다.", "INVALID_ARGUMENT")
-        }
-        DispatchQueue.main.async {
-            guard PoliBLE.shared.isConnected(uuid: uuid) else {
-                return call.reject("밴드가 연결되어 있지 않습니다: \(deviceId)", "NOT_CONNECTED")
-            }
-            PoliBLE.shared.writeData(uuid: uuid, Data(self.cmdEcgRestart.utf8))
-            call.resolve()
-        }
-    }
 
     /// 수면 측정 종료. Android·본앱과 같은 순서:
     /// 측정 중이면 밴드에 POLICE_STOP → 밴드가 P5 로 답하면 서버 종료까지 처리된다.

@@ -36,7 +36,6 @@ npx cap sync
 * [`disconnect(...)`](#disconnect)
 * [`disconnectAll()`](#disconnectall)
 * [`getBondedDevices()`](#getbondeddevices)
-* [`restartDailyMeasurement(...)`](#restartdailymeasurement)
 * [`stopSleep(...)`](#stopsleep)
 * [`addListener('deviceFound', ...)`](#addlistenerdevicefound-)
 * [`addListener('connectionStateChange', ...)`](#addlistenerconnectionstatechange-)
@@ -172,22 +171,6 @@ getBondedDevices() => Promise<{ devices: BandDevice[]; }>
 ```
 
 **Returns:** <code>Promise&lt;{ devices: BandDevice[]; }&gt;</code>
-
---------------------
-
-
-### restartDailyMeasurement(...)
-
-```typescript
-restartDailyMeasurement(options: DeviceOptions) => Promise<void>
-```
-
-일상 측정 재시작 (밴드에 ECG_RESTART 전송).
-측정 '시작' 명령은 없습니다 — 측정은 밴드에서 시작하고, 앱은 재시작·수면 종료만 보낼 수 있습니다.
-
-| Param         | Type                                                    |
-| ------------- | ------------------------------------------------------- |
-| **`options`** | <code><a href="#deviceoptions">DeviceOptions</a></code> |
 
 --------------------
 
