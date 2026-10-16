@@ -33,7 +33,7 @@ class GalaxyWatchPlugin : Plugin() {
         /**
          * initialize({ server }) 로 고르는 Polihealth 서버 (밴드 플러그인과 같은 주소).
          * 본앱 debugDev 의 BASE_URL_JWT(healthon-service-dev.azurewebsites.net)는 DNS 에 없는 주소라 쓰지 않는다.
-         * 워치 API(poli/day/protocol2-1, poli/sleep/*)는 mapi-dev 에 있다.
+         * 워치 API(poli/day/protocol2-1, poli/sleep 하위)는 mapi-dev 에 있다.
          */
         private val SERVER_URLS = mapOf(
             "production" to "https://mapi.health-on.co.kr/",
