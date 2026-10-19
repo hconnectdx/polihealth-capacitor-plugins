@@ -135,6 +135,15 @@ await PoliBand.connect({ deviceId });       // Android: 연결 유지 알림이 
 
 수면 측정은 밴드에서 시작하면 `PROTOCOL_4_SLEEP_START` 이벤트가 옵니다.
 
+### 측정 시작·종료 알아내기
+
+| 구분 | 시작 | 종료 |
+|---|---|---|
+| 일상 | `PROTOCOL_2_START` | 별도 종료 이벤트 없음. `PROTOCOL_2`(혈압 결과)가 오면 측정이 끝난 것. 실패하면 `PROTOCOL_2_ERROR*` |
+| 수면 | `PROTOCOL_4_SLEEP_START` (`sessionId` 포함) | `PROTOCOL_5_SLEEP_END` (수면점수). 실패하면 `PROTOCOL_5_SLEEP_END_ERROR` |
+
+모두 `protocol` 이벤트로 옵니다. 예제 앱은 이 이벤트들을 로그에 "▶ 일상 측정 시작", "■ 수면 측정 종료"처럼 표시합니다.
+
 ### 측정 주기와 이벤트 순서
 
 | 구분 | 주기 | 이벤트 순서 |
@@ -204,6 +213,7 @@ await GalaxyWatch.start();   // 수신 서비스 시작 (알림 표시)
 | 수면 | 가속도·PPG 25Hz, 1분 | 5분마다(1분 측정 + 4분 대기), 최대 8시간 | `sleepChunkResult`(청크마다), `sleepFinished`(종료) |
 
 - 측정은 워치 앱에서 시작합니다. 앱은 `stopSleepMeasurement()`로 수면 측정만 끝낼 수 있습니다.
+- 시작은 `measurementStarted`(`type`: `ECG`=일상, `SLEEP`=수면), 끝은 일상 `dailyResult`, 수면 `sleepFinished`로 알 수 있습니다.
 - `sleepFinished`의 `serverResponded`가 `true`인데 `sleepQuality`가 `null`이면 서버가 점수를 내지 못한 것입니다.
 - 수신 서비스는 앱 화면을 닫아도 계속 동작합니다. 화면이 없던 동안 온 이벤트는 보관했다가 앱이 다시 열리면 전달합니다.
 
