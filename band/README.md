@@ -426,9 +426,9 @@ PROTOCOL_5_SLEEP_END: 서버가 계산한 수면점수
 #### PolihealthServer
 
 Polihealth 서버.
-- production: 운영 / staging: 스테이지 / development: 개발
+- production: 운영 / staging: 스테이지
 
-<code>'production' | 'staging' | 'development'</code>
+<code>'production' | 'staging'</code>
 
 
 #### PermissionState

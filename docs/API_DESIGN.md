@@ -45,7 +45,7 @@ await PoliBand.connect({ deviceId: device.deviceId });
 
 | 함수 | 설명 |
 |---|---|
-| `initialize({ server, clientId, clientSecret })` | 서버 선택(`production`·`staging`·`development`)과 인증 값 등록. 앱 시작 시 1회 |
+| `initialize({ server, clientId, clientSecret })` | 서버 선택(`production`·`staging`)과 인증 값 등록. 앱 시작 시 1회 |
 | `setUser({ userSno, userAge })` | 측정 데이터에 실을 사용자 정보 |
 | `checkPermissions()` / `requestPermissions()` | 블루투스 권한 (Android 12+ SCAN·CONNECT, 11 이하 위치) + 알림(Android 13+, 연결 유지 알림용) |
 | `startScan({ timeoutMs?, namePrefix?, includeUnnamed? })` / `stopScan()` | 기기 검색. 결과는 `deviceFound` 이벤트. 이름 없는 기기는 기본 제외, 경찰 밴드만 받으려면 `namePrefix: 'HB-'` |

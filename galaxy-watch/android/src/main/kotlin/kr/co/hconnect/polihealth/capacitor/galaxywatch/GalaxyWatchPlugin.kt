@@ -32,13 +32,11 @@ class GalaxyWatchPlugin : Plugin() {
 
         /**
          * initialize({ server }) 로 고르는 Polihealth 서버 (밴드 플러그인과 같은 주소).
-         * 본앱 debugDev 의 BASE_URL_JWT(healthon-service-dev.azurewebsites.net)는 DNS 에 없는 주소라 쓰지 않는다.
-         * 워치 API(poli/day/protocol2-1, poli/sleep 하위)는 mapi-dev 에 있다.
+         * 네이버 클라우드 Polihealth API (운영·스테이지).
          */
         private val SERVER_URLS = mapOf(
-            "production" to "https://mapi.health-on.co.kr/",
-            "staging" to "https://mapi-stg.health-on.co.kr/",
-            "development" to "https://mapi-dev.health-on.co.kr/",
+            "production" to "https://polihealth-api.hconnect.co.kr/",
+            "staging" to "https://polihealth-api-stg.hconnect.co.kr/",
         )
     }
 
@@ -64,8 +62,8 @@ class GalaxyWatchPlugin : Plugin() {
         // server(운영·스테이지·개발) 중 하나를 고른다. baseUrl 을 주면 그 주소를 우선 쓴다(특수한 경우용).
         val server = call.getString("server")
         val baseUrl = call.getString("baseUrl")
-            ?: server?.let { SERVER_URLS[it] ?: return call.reject("server 는 production·staging·development 중 하나여야 합니다: $it", "INVALID_ARGUMENT") }
-            ?: return call.reject("server(production·staging·development)가 필요합니다.", "INVALID_ARGUMENT")
+            ?: server?.let { SERVER_URLS[it] ?: return call.reject("server 는 production·staging 중 하나여야 합니다: $it", "INVALID_ARGUMENT") }
+            ?: return call.reject("server(production·staging)가 필요합니다.", "INVALID_ARGUMENT")
         val config = WatchConfig(
             baseUrl = baseUrl,
             clientId = call.getString("clientId") ?: return call.reject("clientId 가 필요합니다.", "INVALID_ARGUMENT"),

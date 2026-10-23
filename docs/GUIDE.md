@@ -66,16 +66,15 @@ SDK는 플러그인 안에 들어 있어 GitHub 계정·토큰·비공개 저장
 
 | 값 | 내용 | 어디서 받나 |
 |---|---|---|
-| `server` | `'production'`(운영) · `'staging'`(스테이지) · `'development'`(개발) 중 하나 | 직접 선택. 서버 주소는 플러그인이 정합니다 (아래 표) |
+| `server` | `'production'`(운영) · `'staging'`(스테이지) 중 하나 | 직접 선택. 서버 주소는 플러그인이 정합니다 (아래 표) |
 | `clientId` · `clientSecret` | 서버별 인증 값 | **메일로 전달**드립니다 |
 | `userSno` | Polihealth 서버의 사용자 일련번호 | 사용자 등록 API(`POST /poli/users`)로 발급받은 값을 **로그인 정보**로 갖고 있다가 `setUser` 에 넣습니다 |
 | `userAge` | 사용자 나이 | **로그인 정보**. 혈압 계산(P2)에 쓰입니다 |
 
 | `server` | 서버 주소 (밴드·갤럭시워치 공통) |
 |---|---|
-| `production` (운영) | `https://mapi.health-on.co.kr/` |
-| `staging` (스테이지) | `https://mapi-stg.health-on.co.kr/` |
-| `development` (개발) | `https://mapi-dev.health-on.co.kr/` — 인증 값은 스테이지와 같음 |
+| `production` (운영) | `https://polihealth-api.hconnect.co.kr/` |
+| `staging` (스테이지) | `https://polihealth-api-stg.hconnect.co.kr/` |
 
 > 서버 주소를 직접 지정해야 하는 특수한 경우에만 `baseUrl` 을 함께 넘기면 `server` 대신 그 주소를 씁니다.
 

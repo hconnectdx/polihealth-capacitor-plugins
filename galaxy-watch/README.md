@@ -430,9 +430,9 @@ removeAllListeners() => Promise<void>
 #### PolihealthServer
 
 Polihealth 서버.
-- production: 운영 / staging: 스테이지 / development: 개발
+- production: 운영 / staging: 스테이지
 
-<code>'production' | 'staging' | 'development'</code>
+<code>'production' | 'staging'</code>
 
 
 #### PermissionState

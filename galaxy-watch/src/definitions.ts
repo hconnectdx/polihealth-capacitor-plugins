@@ -2,9 +2,9 @@ import type { PermissionState, PluginListenerHandle } from '@capacitor/core';
 
 /**
  * Polihealth 서버.
- * - production: 운영 / staging: 스테이지 / development: 개발
+ * - production: 운영 / staging: 스테이지
  */
-export type PolihealthServer = 'production' | 'staging' | 'development';
+export type PolihealthServer = 'production' | 'staging';
 
 export interface InitializeOptions {
   /** 연결할 Polihealth 서버 (운영·스테이지·개발). 서버 주소는 플러그인이 정합니다. */
