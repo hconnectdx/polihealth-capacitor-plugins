@@ -51,7 +51,8 @@ try {
 
 | code | 나오는 함수 | 원인 | 처리 |
 |---|---|---|---|
-| `INVALID_ARGUMENT` | 전체 | 필수 값 누락(`server`, `userSno`, `deviceId` 등) 또는 잘못된 `server` 값 또는 `deviceId` 형식 오류 | 코드 수정 |
+| `INVALID_ARGUMENT` | 전체 | 필수 값 누락(`server`, `userSno`, `userWeight`, `deviceId` 등), 0 이하 사용자 값, 잘못된 `server` 값 또는 `deviceId` 형식 오류 | 코드 수정 |
+| `USER_NOT_SET` | `connect` | `setUser({ userSno, userAge, userWeight })` 를 호출하지 않음 | `connect()` 전에 `setUser` 호출 |
 | `INIT_FAILED` | `initialize`, 검색·연결 | SDK 또는 블루투스 초기화 실패 | 앱 재시작 후 재시도, 계속되면 로그 전달 |
 | `PERMISSION_DENIED` | `startScan`, `connect`, `getBondedDevices` | 블루투스 권한 없음 | `requestPermissions()` 후 재시도. `denied` 면 설정 화면 안내 |
 | `BLUETOOTH_DISABLED` (Android) | 〃 | 블루투스 꺼짐 | 켜 달라고 안내 |
@@ -94,7 +95,7 @@ PoliBand.addListener('protocol', (e) => {
 | type | 의미 | 처리 |
 |---|---|---|
 | `PROTOCOL_1_ERROR` / `PROTOCOL_2_ERROR` / `PROTOCOL_3_HR_SpO2_ERROR` | 일상 측정 회차의 서버 전송·계산 실패 | 그 회차는 버림. 다음 주기(1시간)에 다시 옴 |
-| `PROTOCOL_1` + `isError` (`retCd: "1"`, `retMsg` 에 `getUserWeight() is null`) | **회원 체중 미등록.** 서버가 활동량 계산에 `userSno` 회원의 체중을 쓰는데 비어 있음 | 회원 정보에 체중을 등록하도록 안내. P2·P3 는 정상 저장됨 |
+| `PROTOCOL_1` + `isError` (`retCd: "1"`, `retMsg` 에 `getUserWeight() is null`) | **몸무게 누락.** 이전 버전 플러그인처럼 `userWeight` 없이 전송됨 | 플러그인을 최신으로 올리고 `setUser({ userSno, userAge, userWeight })` 로 몸무게(kg)를 넣기. P2·P3 는 정상 저장됨 |
 | `PROTOCOL_2_ERROR_LACK_OF_DATA` | **통신 오류가 아니라 데이터 부족**(착용 불량·측정 중 움직임) | 착용 상태 안내 |
 | `PROTOCOL_2_ERROR_PACKET_TRUNCATED` (Android) | 패킷이 잘려 그 회차를 쓸 수 없음 | 연결을 끊었다 다시 연결 |
 | `PROTOCOL_4_SLEEP_START_ERROR` | 수면 시작을 서버에 등록하지 못함 | `retCd`·`retMsg` 확인. 대부분 `server`·인증값·`userSno` 문제 |

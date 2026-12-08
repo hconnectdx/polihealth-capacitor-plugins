@@ -65,11 +65,16 @@ public class PoliBandPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     @objc func setUser(_ call: CAPPluginCall) {
-        guard let userSno = call.getInt("userSno"), let userAge = call.getInt("userAge") else {
-            return call.reject("userSno, userAge 가 필요합니다.", "INVALID_ARGUMENT")
+        // 서버가 P1 활동량 칼로리를 몸무게로 계산하므로 필수. 없으면 P1 이 매시간 서버에서 500 이 난다.
+        guard let userSno = call.getInt("userSno"), let userAge = call.getInt("userAge"),
+              let userWeight = call.getInt("userWeight") else {
+            return call.reject("userSno, userAge, userWeight(kg, 정수) 가 필요합니다.", "INVALID_ARGUMENT")
         }
-        PoliAPI.shared.userSno = userSno
-        PoliAPI.shared.userAge = userAge
+        do {
+            try PoliAPI.shared.setUser(userSno: userSno, userAge: userAge, userWeight: userWeight)
+        } catch {
+            return call.reject(error.localizedDescription, "INVALID_ARGUMENT")
+        }
         call.resolve()
     }
 
@@ -154,6 +159,10 @@ public class PoliBandPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func connect(_ call: CAPPluginCall) {
         guard let deviceId = call.getString("deviceId"), let uuid = UUID(uuidString: deviceId) else {
             return call.reject("deviceId 가 올바르지 않습니다.", "INVALID_ARGUMENT")
+        }
+        // 몸무게 없이 연결하면 측정이 끝난 뒤에야 P1 이 실패하므로, 연결 전에 막는다.
+        if PoliAPI.shared.validateUser() != nil {
+            return call.reject("사용자 정보가 없습니다. connect() 전에 setUser({ userSno, userAge, userWeight }) 를 호출하세요.", "USER_NOT_SET")
         }
         DispatchQueue.main.async {
             guard let peripheral = self.peripherals[uuid] ?? PoliBLE.shared.getPeripheral(uuid: uuid) else {

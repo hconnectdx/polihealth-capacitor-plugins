@@ -10,12 +10,13 @@ class DailyProtocol01API: ProtocolHandlerUtil {
     private var lstSkinTemp: [LTMModel.SkinTemp] = []
     private var lstMets: [LTMModel.Mets] = []
     
-    func request(completion: @escaping (DailyProtocol01Response) -> Void) {
+    /// - Parameter userWeight: 몸무게(kg). 서버가 METs 항목마다 활동량 칼로리를 계산하므로 모든 METs 항목에 넣어 보낸다
+    func request(userWeight: Int, completion: @escaping (DailyProtocol01Response) -> Void) {
         let requestBody: [String: Any] = [
             "reqDate": Date().currentTimeString(),
             "userSno": PoliAPI.shared.userSno,
             "sessionId": PoliAPI.shared.sessionId,
-            "data": ltmModel?.toDictionary() as Any,
+            "data": ltmModel?.toRequestDictionary(userWeight: userWeight) as Any,
         ]
         
         // API 요청 수행

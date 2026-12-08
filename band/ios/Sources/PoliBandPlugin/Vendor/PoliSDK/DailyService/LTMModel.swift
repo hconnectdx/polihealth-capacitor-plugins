@@ -72,6 +72,17 @@ public struct LTMModel: Codable, Equatable {
         ]
     }
     
+    /// 서버 전송용 Dictionary. 모든 METs 항목에 userWeight를 넣는다 (최상위·조도·피부온도에는 넣지 않음)
+    func toRequestDictionary(userWeight: Int) -> [String: Any] {
+        var dict = toDictionary()
+        dict["mets"] = mets.map { item -> [String: Any] in
+            var metsDict = item.toDictionary()
+            metsDict["userWeight"] = userWeight
+            return metsDict
+        }
+        return dict
+    }
+
     // Dictionary에서 LTMModel 생성하는 정적 함수
     public static func fromDictionary(_ dict: [String: Any]) -> LTMModel? {
         guard let luxArray = dict["lux"] as? [[String: Any]],

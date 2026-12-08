@@ -111,10 +111,18 @@ class PoliBandPlugin : Plugin() {
     fun setUser(call: PluginCall) {
         val userSno = call.getInt("userSno") ?: return call.reject("userSno 가 필요합니다.", "INVALID_ARGUMENT")
         val userAge = call.getInt("userAge") ?: return call.reject("userAge 가 필요합니다.", "INVALID_ARGUMENT")
-        PoliClient.userSno = userSno
-        PoliClient.userAge = userAge
+        // 서버가 P1 활동량 칼로리를 몸무게로 계산하므로 필수. 없으면 P1 이 매시간 서버에서 500 이 난다.
+        val userWeight = call.getInt("userWeight") ?: return call.reject("userWeight(kg, 정수)가 필요합니다.", "INVALID_ARGUMENT")
+        try {
+            PoliClient.setUser(userSno = userSno, userAge = userAge, userWeight = userWeight)
+        } catch (e: IllegalArgumentException) {
+            return call.reject(e.message ?: "userSno·userAge·userWeight 는 1 이상이어야 합니다.", "INVALID_ARGUMENT")
+        }
         call.resolve()
     }
+
+    /** 몸무게 없이 연결하면 측정이 끝난 뒤에야 P1 이 실패하므로, 연결 전에 막는다. */
+    private fun isUserSet() = PoliClient.userSno > 0 && PoliClient.userAge > 0 && (PoliClient.userWeight ?: 0) > 0
 
     /** BT 가 꺼져 있거나 BLE 미지원이면 HCBle 초기화에서 NPE 가 날 수 있어 1회만, 실패를 오류로 돌려준다. */
     private fun ensureBleInitialized() {
@@ -228,6 +236,9 @@ class PoliBandPlugin : Plugin() {
     @SuppressLint("MissingPermission")
     @PluginMethod
     fun connect(call: PluginCall) {
+        if (!isUserSet()) {
+            return call.reject("사용자 정보가 없습니다. connect() 전에 setUser({ userSno, userAge, userWeight }) 를 호출하세요.", "USER_NOT_SET")
+        }
         if (!ensureReady(call)) return
         val deviceId = call.getString("deviceId") ?: return call.reject("deviceId 가 필요합니다.", "INVALID_ARGUMENT")
         val autoConnect = call.getBoolean("autoConnect", true) ?: true

@@ -265,12 +265,13 @@ removeAllListeners() => Promise<void>
 
 #### SetUserOptions
 
-로그인한 사용자 정보에서 가져와 넣습니다 (서버 회원 번호·나이).
+사용자 정보. connect() 전에 반드시 설정합니다.
 
-| Prop          | Type                | Description       |
-| ------------- | ------------------- | ----------------- |
-| **`userSno`** | <code>number</code> | 서버 회원 번호 (로그인 정보) |
-| **`userAge`** | <code>number</code> | 나이 (로그인 정보)       |
+| Prop             | Type                | Description                                                                                                                     |
+| ---------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **`userSno`**    | <code>number</code> | 서버 사용자 등록(POST /poli/users)으로 발급받은 userSno                                                                                      |
+| **`userAge`**    | <code>number</code> | 만 나이                                                                                                                            |
+| **`userWeight`** | <code>number</code> | 몸무게(kg, 정수) — 필수. 서버가 일상측정 P1 의 활동량(METs) 칼로리를 계산할 때 씁니다. 없으면 P1 이 서버에서 실패하므로, setUser 없이 connect() 하면 'USER_NOT_SET' 으로 거부됩니다. |
 
 
 #### BandPermissionStatus

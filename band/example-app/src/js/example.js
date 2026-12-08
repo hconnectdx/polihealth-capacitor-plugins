@@ -27,7 +27,7 @@ window.clearLog = () => { document.getElementById('log').innerHTML = ''; };
 // .env.local 에 테스트 값이 있으면 미리 채운다 (커밋하지 않는 파일)
 const env = import.meta.env;
 [['server', env.VITE_SERVER], ['clientId', env.VITE_CLIENT_ID], ['clientSecret', env.VITE_CLIENT_SECRET],
-  ['userSno', env.VITE_USER_SNO], ['userAge', env.VITE_USER_AGE]]
+  ['userSno', env.VITE_USER_SNO], ['userAge', env.VITE_USER_AGE], ['userWeight', env.VITE_USER_WEIGHT]]
   .forEach(([id, v]) => { if (v) document.getElementById(id).value = v; });
 
 /**
@@ -84,6 +84,7 @@ window.init = () => run('초기화', () => PoliBand.initialize({
   .then(() => value('userSno') && run('사용자', () => PoliBand.setUser({
     userSno: Number(value('userSno')),
     userAge: Number(value('userAge') || 30),
+    userWeight: Number(value('userWeight') || 70), // 몸무게(kg, 정수) — 필수
   })));
 // 연결한 밴드를 기억해 두었다가, 다음 실행 때 검색 없이 바로 연결한다.
 // (이미 연결돼 있는 밴드는 검색에 나오지 않으므로, 앱을 다시 열었을 때는 이 방법으로 연결)
