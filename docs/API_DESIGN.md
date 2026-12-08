@@ -29,7 +29,7 @@ Ionic(Capacitor) 앱에서 TypeScript로 Polihealth SDK를 사용하기 위한 �
 import { PoliBand } from '@polihealth/capacitor-band';
 
 await PoliBand.initialize({ server: 'staging', clientId, clientSecret });
-await PoliBand.setUser({ userSno: 1234, userAge: 30 });
+await PoliBand.setUser({ userSno: 1234, userAge: 30, userWeight: 72 }); // userWeight: kg, 정수, 필수
 await PoliBand.requestPermissions();
 
 PoliBand.addListener('deviceFound', (device) => { /* 목록 표시 */ });
@@ -46,7 +46,7 @@ await PoliBand.connect({ deviceId: device.deviceId });
 | 함수 | 설명 |
 |---|---|
 | `initialize({ server, clientId, clientSecret })` | 서버 선택(`production`·`staging`)과 인증 값 등록. 앱 시작 시 1회 |
-| `setUser({ userSno, userAge })` | 측정 데이터에 실을 사용자 정보 |
+| `setUser({ userSno, userAge, userWeight })` | 측정 데이터에 실을 사용자 정보. `userWeight`(kg) 필수, `connect()` 전에 호출 |
 | `checkPermissions()` / `requestPermissions()` | 블루투스 권한 (Android 12+ SCAN·CONNECT, 11 이하 위치) + 알림(Android 13+, 연결 유지 알림용) |
 | `startScan({ timeoutMs?, namePrefix?, includeUnnamed? })` / `stopScan()` | 기기 검색. 결과는 `deviceFound` 이벤트. 이름 없는 기기는 기본 제외, 경찰 밴드만 받으려면 `namePrefix: 'HB-'` |
 | `connect({ deviceId, autoConnect?, keepAlive?, notificationTitle?, notificationText? })` | 연결. 이후 측정 데이터는 `protocol` 이벤트. Android는 연결 유지 알림(포그라운드 서비스)이 함께 켜짐 → `{ keepAlive }` |
@@ -143,7 +143,7 @@ interface BandProtocolEvent {
   "retCd": "0", "retMsg": "success",
   "data": { "sleepQuality": 81 }, "units": { "sleepQuality": "점" } }
 
-// protocol — 오류 (서버 계산 실패: 회원 체중 미등록)
+// protocol — 오류 (서버 계산 실패: 몸무게 누락. 지금은 setUser 에서 userWeight 를 필수로 받아 나오지 않음)
 { "type": "PROTOCOL_1", "header": 1, "isError": true,
   "deviceId": "C7:AE:E4:BF:B3:A7", "receivedAt": "2026-10-16T10:40:22.126+09:00",
   "retCd": "1", "retMsg": "Cannot invoke \"java.lang.Integer.intValue()\" because the return value of \"...Mets.getUserWeight()\" is null" }

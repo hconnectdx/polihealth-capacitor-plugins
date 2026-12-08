@@ -69,7 +69,8 @@ SDK는 플러그인 안에 들어 있어 GitHub 계정·토큰·비공개 저장
 | `server` | `'production'`(운영) · `'staging'`(스테이지) 중 하나 | 직접 선택. 서버 주소는 플러그인이 정합니다 (아래 표) |
 | `clientId` · `clientSecret` | 서버별 인증 값 | **메일로 전달**드립니다 |
 | `userSno` | Polihealth 서버의 사용자 일련번호 | 사용자 등록 API(`POST /poli/users`)로 발급받은 값을 **로그인 정보**로 갖고 있다가 `setUser` 에 넣습니다 |
-| `userAge` | 사용자 나이 | **로그인 정보**. 혈압 계산(P2)에 쓰입니다 |
+| `userAge` | 사용자 만 나이 | **로그인 정보**. 혈압 계산(P2)에 쓰입니다 |
+| `userWeight` | 몸무게(kg, 정수) — **필수** | 앱에서 사용자에게 입력받아 넣습니다. 활동량 칼로리 계산(P1)에 쓰입니다 |
 
 | `server` | 서버 주소 (밴드·갤럭시워치 공통) |
 |---|---|
@@ -94,7 +95,7 @@ import { PoliBand } from '@polihealth/capacitor-band';
 
 // 1) 앱 시작 시
 await PoliBand.initialize({ server: 'staging', clientId, clientSecret }); // 메일로 받은 인증 값
-await PoliBand.setUser({ userSno, userAge });                            // 로그인 정보
+await PoliBand.setUser({ userSno, userAge, userWeight });                // 로그인 정보 + 몸무게(kg)
 
 // 2) 이벤트 구독 (connect 전에)
 PoliBand.addListener('protocol', (e) => handleBandEvent(e));
@@ -108,11 +109,11 @@ await PoliBand.startScan({ namePrefix: 'HB-' }); // 경찰 밴드만, 10초 후 
 await PoliBand.connect({ deviceId });       // Android: 연결 유지 알림이 함께 켜짐
 ```
 
-> **`setUser` 의 `userSno` 회원은 서버에 체중이 등록되어 있어야 합니다.**
-> 앱은 체중을 보내지 않고, 서버가 `userSno` 로 회원 정보를 찾아 그 체중으로 활동량(METs)을 계산합니다.
-> 체중이 비어 있으면 일상 측정 P1(활동량·체온·조도)이 서버에서 실패합니다
-> (`PROTOCOL_1` + `isError: true`, `retCd: "1"`, `retMsg` 에 `getUserWeight() is null`).
-> P2(혈압 등)·P3(심박·산소포화도)는 체중과 상관없이 저장됩니다.
+> **`setUser` 에 몸무게(`userWeight`, kg 정수)를 반드시 넣으세요.**
+> 서버는 앱이 보낸 몸무게로 일상 측정 P1(활동량·체온·조도)의 활동량(METs) 칼로리를 계산합니다.
+> 몸무게가 없으면 `setUser` 가 `INVALID_ARGUMENT` 로 거부되고, `setUser` 없이 `connect()` 하면
+> `USER_NOT_SET` 으로 거부됩니다 — 측정이 끝난 뒤 서버 500 으로 알게 되는 것을 막기 위해서입니다.
+> 회원 몸무게가 바뀌면 `setUser` 를 다시 호출하세요.
 
 > **처음 연결할 때 밴드 등록(페어링) 비밀번호를 입력해야 합니다.**
 > `connect()` 후 밴드가 아직 휴대폰에 등록되지 않았다면, 휴대폰에 Android 블루투스 등록 창이 뜹니다.

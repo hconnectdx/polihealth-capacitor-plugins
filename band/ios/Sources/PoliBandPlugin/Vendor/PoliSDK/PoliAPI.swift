@@ -28,7 +28,8 @@ public class PoliAPI {
         }
     }
     
-    private var _userSno: Int = 998
+    // 예전 기본값 998은 설정 누락을 가려서 0으로 둔다
+    private var _userSno: Int = 0
     public var userSno: Int {
         get {
             return _userSno
@@ -37,7 +38,48 @@ public class PoliAPI {
             _userSno = newValue
         }
     }
-    
+
+    /// 사용자 몸무게(kg, 정수). Protocol 01(일상측정) 전송 시 서버 필수값 — 활동량(METs) 칼로리 계산에 쓰인다.
+    /// 없거나 0 이하이면 Protocol 01을 서버로 보내지 않고 PROTOCOL_1_ERROR로 전달한다.
+    private var _userWeight: Int?
+    public var userWeight: Int? {
+        get {
+            return _userWeight
+        }
+        set {
+            _userWeight = newValue
+        }
+    }
+
+    /// 서버 전송에 쓰는 사용자 정보를 설정한다. 밴드 연결(PoliBLE.connect) 전에 반드시 호출해야 한다.
+    ///
+    /// 몸무게는 서버가 활동량(METs) 칼로리를 계산하는 필수값이라, 빠지면 일상측정 P1이 매번 서버에서 실패한다.
+    /// 측정이 끝난 뒤에야 알게 되지 않도록 여기서 값을 확인하고, 연결할 때도 다시 확인한다.
+    /// - Parameters:
+    ///   - userSno: 서버 사용자 등록(POST /poli/users)으로 발급받은 userSno (1 이상)
+    ///   - userAge: 만 나이 (1 이상)
+    ///   - userWeight: 몸무게(kg, 정수, 1 이상)
+    /// - Throws: 값이 0 이하이면 PoliUserError.invalidValue
+    public func setUser(userSno: Int, userAge: Int, userWeight: Int) throws {
+        guard userSno > 0 else { throw PoliUserError.invalidValue("userSno는 1 이상이어야 합니다 (현재값=\(userSno))") }
+        guard userAge > 0 else { throw PoliUserError.invalidValue("userAge는 1 이상이어야 합니다 (현재값=\(userAge))") }
+        guard userWeight > 0 else { throw PoliUserError.invalidValue("userWeight(kg)는 1 이상이어야 합니다 (현재값=\(userWeight))") }
+        _userSno = userSno
+        _userAge = userAge
+        _userWeight = userWeight
+    }
+
+    /// 밴드 연결 전 사용자 정보 확인. 모두 설정됐으면 nil
+    func validateUser() -> PoliUserError? {
+        if _userSno > 0, _userAge > 0, let weight = _userWeight, weight > 0 {
+            return nil
+        }
+        return PoliUserError.userNotSet(
+            "사용자 정보가 설정되지 않았습니다 (userSno=\(_userSno), userAge=\(_userAge), userWeight=\(_userWeight.map(String.init) ?? "nil")). "
+                + "밴드 연결 전에 PoliAPI.shared.setUser(userSno:userAge:userWeight:)를 호출하세요."
+        )
+    }
+
     private var _sessionId: String = ""
     public var sessionId: String {
         get {
@@ -434,7 +476,13 @@ public extension PoliAPI {
     func requestProtocol01(completion: @escaping (DailyProtocol01Response) -> Void) {
         DailyProtocol01API.shared.categorizeData(data: DailyProtocol01API.shared.testRawData)
         DailyProtocol01API.shared.createLTMModel()
-        DailyProtocol01API.shared.request { response in
+        guard let userWeight = userWeight, userWeight > 0 else {
+            let message = validateUser()?.localizedDescription
+                ?? "userWeight가 설정되지 않았습니다. PoliAPI.shared.setUser(userSno:userAge:userWeight:)를 호출하세요."
+            completion(DailyProtocol01Response(retCd: "-1", retMsg: message, resDate: DateUtil.getCurrentDateTime()))
+            return
+        }
+        DailyProtocol01API.shared.request(userWeight: userWeight) { response in
             completion(response)
         }
     }
@@ -449,5 +497,20 @@ public extension PoliAPI {
         SleepProtocol09API.shared.request(data: data, completion: { response in
             completion(response)
         })
+    }
+}
+
+/// 사용자 정보(userSno, userAge, userWeight) 설정 오류
+public enum PoliUserError: LocalizedError {
+    /// setUser에 0 이하 값을 넣음
+    case invalidValue(String)
+    /// setUser를 호출하지 않고 연결하거나 Protocol 01을 보내려 함
+    case userNotSet(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .invalidValue(let message), .userNotSet(let message):
+            return message
+        }
     }
 }

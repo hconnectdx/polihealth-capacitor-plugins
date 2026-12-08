@@ -227,7 +227,18 @@ public class PoliBLE {
             DailyProtocol01API.shared.categorizeData(data: data)
             if data[1] == Self.PROTOCOL_LAST_PACKET {
                 DailyProtocol01API.shared.createLTMModel()
-                DailyProtocol01API.shared.request { response in
+                // 몸무게 미설정은 서버 오류가 아니라 앱 설정 누락이므로 보내지 않고 PROTOCOL_1_ERROR로 알린다
+                guard let userWeight = PoliAPI.shared.userWeight, userWeight > 0 else {
+                    let message = PoliAPI.shared.validateUser()?.localizedDescription
+                        ?? "userWeight가 설정되지 않았습니다. PoliAPI.shared.setUser(userSno:userAge:userWeight:)를 호출하세요."
+                    print("[\(Self.TAG)] Protocol 01 전송 안 함: \(message)")
+                    onReceive?(
+                        ProtocolType.PROTOCOL_1_ERROR,
+                        DailyProtocol01Response(retCd: "-1", retMsg: message, resDate: DateUtil.getCurrentDateTime())
+                    )
+                    return
+                }
+                DailyProtocol01API.shared.request(userWeight: userWeight) { response in
                     print("[\(Self.TAG)] DailyProtocol01API response: \(response)")
                     onReceive?(ProtocolType.PROTOCOL_1, response)
                 }
